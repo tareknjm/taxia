@@ -19,6 +19,14 @@ npm test
 npm run dev
 ```
 
+Créer le premier administrateur (l'inscription publique ne crée que des clients et des chauffeurs) :
+
+```powershell
+$env:ADMIN_EMAIL = "..."; $env:ADMIN_PASSWORD = "..."; npm run create-admin
+```
+
+En production, la variable `JWT_SECRET` est obligatoire.
+
 L'API écoute sur `http://localhost:3000`, `GET /health` vérifie la base.
 
 ## Structure
