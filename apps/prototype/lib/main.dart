@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 
@@ -20,6 +21,31 @@ class PrototypeApp extends StatefulWidget {
 
 class _PrototypeAppState extends State<PrototypeApp> {
   bool arabic = false, dark = false, board = false, driver = false;
+
+  /// Mode test : on ne voit que le téléphone, et chaque changement d'écran est daté dans un journal.
+  bool testMode = false, facilitator = false;
+  int _taps = 0;
+  DateTime _lastTap = DateTime(2000);
+
+  /// Trois touchers rapides dans le coin haut du cadre ouvrent le panneau de l'animateur.
+  void cornerTap() {
+    final now = DateTime.now();
+    _taps = now.difference(_lastTap) < const Duration(milliseconds: 1200) ? _taps + 1 : 1;
+    _lastTap = now;
+    if (_taps >= 3) {
+      _taps = 0;
+      setState(() => facilitator = !facilitator);
+    }
+  }
+
+  void closeFacilitator() => setState(() => facilitator = false);
+
+  void copyLog() => Clipboard.setData(ClipboardData(text: 'secondes,evenement,ecran\n${log.join('\n')}'));
+
+  final started = DateTime.now();
+  final log = <String>[];
+
+  void note(String what) => log.add('${DateTime.now().difference(started).inMilliseconds / 1000},$what');
   final stack = <String>['c.splash'];
 
   /// Lien direct : `#c.home?ar=1&dark=1` ouvre cet écran, en arabe et en sombre.
@@ -39,10 +65,12 @@ class _PrototypeAppState extends State<PrototypeApp> {
       arabic = p['ar'] == '1';
       dark = p['dark'] == '1';
       board = p['board'] == '1';
+      testMode = p['test'] == '1';
     }
   }
 
   void go(String id) => setState(() {
+        note('ecran,$id');
         final i = stack.indexOf(id);
         if (i >= 0) {
           stack.removeRange(i + 1, stack.length);
@@ -54,10 +82,12 @@ class _PrototypeAppState extends State<PrototypeApp> {
   void showBoard(bool v) => setState(() => board = v);
 
   void back() => setState(() {
+        note('retour,${stack.last}');
         if (stack.length > 1) stack.removeLast();
       });
 
   void open(String id) => setState(() {
+        note('ouvre,$id');
         driver = id.startsWith('d.');
         board = false;
         stack
@@ -98,6 +128,19 @@ class _Shell extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final c = context.colors;
+    if (app.testMode) {
+      final current = _byId[app.stack.last]!;
+      return Scaffold(
+        backgroundColor: c.raised,
+        body: SafeArea(
+          child: Stack(children: [
+            Padding(padding: const EdgeInsets.all(12), child: PhoneFrame(child: Builder(builder: current.build))),
+            PositionedDirectional(top: 0, start: 0, width: 96, height: 48, child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: app.cornerTap)),
+            if (app.facilitator) Center(child: _FacilitatorPanel(app: app, current: current)),
+          ]),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: c.raised,
       body: SafeArea(
@@ -353,6 +396,37 @@ class _Tile extends StatelessWidget {
           child: Text(ar ? s.title.$2 : s.title.$1, style: Theme.of(context).textTheme.titleSmall),
         ),
       ]),
+    );
+  }
+}
+
+/// Panneau de l'animateur : invisible pour la personne qui teste.
+class _FacilitatorPanel extends StatelessWidget {
+  const _FacilitatorPanel({required this.app, required this.current});
+  final _PrototypeAppState app;
+  final ProtoScreen current;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      elevation: 12,
+      borderRadius: BorderRadius.circular(20),
+      color: context.colors.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: SizedBox(
+          width: 300,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+            Text('Animateur · ${current.id}', style: text.titleMedium),
+            for (final e in current.next) FilledButton.tonal(onPressed: () => app.go(e.$3), child: Text(e.$1)),
+            OutlinedButton(onPressed: () => app.note('tache_suivante,${current.id}'), child: const Text('Tâche suivante (marque le journal)')),
+            OutlinedButton(onPressed: app.copyLog, child: Text('Copier le journal (${app.log.length} lignes)')),
+            OutlinedButton(onPressed: () => app.open(app.driver ? 'd.login' : 'c.splash'), child: const Text('Recommencer')),
+            TextButton(onPressed: app.closeFacilitator, child: const Text('Fermer')),
+          ]),
+        ),
+      ),
     );
   }
 }
