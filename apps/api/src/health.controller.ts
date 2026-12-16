@@ -1,6 +1,8 @@
 import { Controller, Get } from '@nestjs/common';
+import { Public } from './auth/auth.guard';
 import { DbService } from './db.service';
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly db: DbService) {}
