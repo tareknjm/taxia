@@ -1,0 +1,122 @@
+# Design system Blasa (phase 3)
+
+Code : `packages/taxi_ui`. Catalogue visuel : `apps/design_gallery` (`flutter run -d chrome`, bascules clair/sombre et français/arabe). Identité : [MARQUE.md](MARQUE.md).
+
+Principe : une seule source de vérité. Les écrans n'écrivent jamais une couleur, une taille ou une durée en dur : ils lisent les jetons et les composants.
+
+## Décisions
+
+| Sujet | Choix | Pourquoi |
+|---|---|---|
+| Police latine | Plus Jakarta Sans | Géométrique et arrondie, comme le trait du logo ; chiffres nets à petite taille |
+| Police arabe | IBM Plex Sans Arabic | Sobre, bien lisible à 14 px, licence libre ; prend le relais automatiquement si le texte est arabe |
+| Action principale | Safran avec texte nuit (8,2:1) | Le bouton le plus important de l'écran est aussi le plus visible, et il ne ressemble ni à Uber (noir) ni à inDrive (vert) |
+| Rayons | 8 / 12 / 16 / 24 | Coins francs mais doux : boutons 16, cartes 24 |
+| Grille | Multiples de 4 | |
+| Mode sombre | Conçu avec le clair | Chaque couleur a sa valeur sombre ; le safran ne change pas |
+
+## Jetons
+
+### Couleurs sémantiques (`BlasaColors`)
+
+| Rôle | Clair | Sombre |
+|---|---|---|
+| `background` | `#F6F3EC` | `#0A1B2E` |
+| `surface` | `#FFFFFF` | `#112840` |
+| `raised` | `#EFEADF` | `#1A3550` |
+| `border` | `#DDD6C6` | `#2A4766` |
+| `text` | `#0E2A47` | `#F3F6F9` |
+| `muted` | `#56667A` | `#A9B7C6` |
+| `accent` / `onAccent` | `#FFB400` / `#0E2A47` | idem |
+| `brand` / `onBrand` | `#0E2A47` / blanc | `#1F3F63` / blanc |
+| `success` | `#13794A` | `#4CC38A` |
+| `warning` | `#8A5200` | `#FFC24D` |
+| `danger` | `#B3261E` | `#FF8A7D` |
+| `info` | `#1D5FA8` | `#7DB4F0` |
+
+Chaque état a aussi un fond teinté (`successBg`, `warningBg`, `dangerBg`, `infoBg`).
+
+**Contrastes (vérifiés par des tests)** : tout texte atteint 4,5:1 (norme WCAG AA) en clair comme en sombre, et les icônes d'état 3:1 sur leur fond teinté. Voir `test/colors_test.dart`.
+
+**Deux exceptions connues**
+- Le safran n'a que 1,6:1 sur fond clair : il ne porte jamais de texte seul ni d'information seule. Il est soit un fond de bouton (texte nuit), soit le point de la marque, soit entouré d'un contour nuit (point d'arrivée du trajet).
+- En sombre, le bouton secondaire (`brand`) se distingue peu du fond : il porte une bordure et son libellé fait 10,8:1.
+
+### Typographie
+
+| Style | Taille / interligne | Graisse | Usage |
+|---|---|---|---|
+| `displayMedium` | 34 / 40 | 800 | Grand titre d'accueil |
+| `headlineSmall` | 26 / 32 | 800 | Nombre de passagers, compte à rebours |
+| `titleLarge` | 22 / 28 | 700 | Titre d'écran, heure d'arrivée |
+| `titleMedium` | 18 / 24 | 700 | Départ et arrivée |
+| `bodyLarge` | 16 / 24 | 400 | Texte courant |
+| `bodyMedium` | 14 / 20 | 400 | Texte secondaire |
+| `labelLarge` | 16 / 20 | 700 | Boutons |
+| `labelMedium` | 14 / 18 | 600 | Étiquettes, libellés de champ |
+| `bodySmall` | 12 / 16 | 400 | Aide, légendes (couleur atténuée) |
+
+En arabe : interligne multiplié par 1,15 et pas d'espacement de lettres (il casserait les liaisons). Le texte reste lisible jusqu'à 200 % (testé).
+
+### Autres jetons
+
+- **Espacements** : 4, 8, 12, 16, 24, 32, 48 (`BlasaSpace`).
+- **Cibles tactiles** : 48 minimum, 56 pour les boutons (`BlasaTouch`).
+- **Mouvement** : 120 ms (retour tactile), 220 ms (changement d'état), 360 ms (transition d'écran), courbe `easeOutCubic` (`BlasaMotion`). Si la personne a réduit les animations dans son téléphone, toutes les durées passent à zéro et les squelettes s'immobilisent.
+
+## Composants
+
+| Composant | Rôle | Règles |
+|---|---|---|
+| `BlasaButton` | Primaire, secondaire, discret, danger | Une seule action primaire par écran. Pendant l'exécution : indicateur et appuis ignorés. Désactivé si `onPressed` est nul |
+| `BlasaIconButton` | Bouton rond à icône | `tooltip` obligatoire (nom pour les lecteurs d'écran) |
+| `BlasaField` | Champ de saisie | Libellé toujours au-dessus ; erreur avec icône, jamais la couleur seule ; focus en contour épais sombre |
+| `SeatStepper` | Nombre de passagers | Nombre en grand, un point par place, bornes 1 à 6 |
+| `RatingStars` | Note à saisir | Cinq cibles de 48, annoncée « 3 sur 5 » |
+| `RatingBadge` | Note affichée | « Nouveau » si pas de note : un chauffeur sans avis n'est pas mal noté |
+| `TaxiOptionCard` | Un taxi proposé | Heure d'arrivée en titre, sens du trajet et places en étiquettes, un seul bouton |
+| `TripRoute` | Départ → arrivée | Une ligne et ses deux arrêts : le motif du logo |
+| `PlateTag` | Plaque | Toujours de gauche à droite, même en arabe |
+| `StatusBanner` | Hors ligne, retard, succès | Icône + texte ; annoncé automatiquement ; l'action passe sous le message |
+| `StateChip` | Étiquette | Un point coloré double la couleur |
+| `Skeleton`, `EmptyState` | Chargement, écran vide | L'écran vide dit pourquoi et propose la suite |
+| `CountdownRing` | Délai d'une demande | Anneau + secondes en clair ; avance en continu |
+| `BlasaSheet` | Panneau du bas | Poignée, coins de 24 |
+| `BlasaMark` | Symbole | Même tracé que le SVG |
+
+Tous les textes arrivent déjà écrits et accordés par l'appelant : le design system ne contient aucune phrase.
+
+## Règles de mise en page
+
+- **Droite à gauche** : marges en `EdgeInsetsDirectional`, alignements en `AlignmentDirectional`, jamais « gauche » ou « droite ». Les icônes directionnelles se retournent ; les plaques, numéros et e-mails restent de gauche à droite.
+- **Texte long** : tout composant doit tenir sur 320 px avec le texte à 200 % (testé en clair, sombre, gauche-droite et droite-gauche). Ce test a déjà détecté un débordement du bandeau, corrigé.
+- **Un point d'accent par écran** : le safran désigne l'action ou le but, pas la décoration.
+- **L'état ne se lit jamais par la couleur seule** : toujours icône, mot ou forme en plus.
+
+## Style de carte (spécification, pas encore appliquée)
+
+La carte actuelle est le fond OpenStreetMap standard : chargé et daté. Le style cible, à appliquer sur une carte vectorielle :
+
+- Fond sable (`#F6F3EC`) en clair, nuit profonde (`#0A1B2E`) en sombre.
+- Routes en tons neutres, sans texte inutile ; seuls les grands axes et les quartiers sont nommés.
+- **La ligne du taxi** en trait nuit de 6 px avec liseré blanc ; ses arrêts en points blancs à contour nuit.
+- Taxi : pastille safran, qui glisse d'une position à l'autre au lieu de sauter.
+- Départ : point creux ; arrivée : point safran à contour nuit (comme `TripRoute`).
+- Attribution OpenStreetMap conservée.
+
+À décider avec vous : le fournisseur de tuiles vectorielles (MapTiler, Stadia, ou tuiles Protomaps hébergées soi-même). Cela suppose un compte ou un hébergement, donc un coût à vérifier.
+
+## Qualité
+
+- 50 tests (`flutter test` dans `packages/taxi_ui`) : contrastes de toute la palette, cibles de 48, appui double ignoré, bornes du sélecteur, composants à 320 px avec texte à 200 % en quatre configurations, animations réduites.
+- Le catalogue sert de contrôle visuel : chaque composant y est montré dans les quatre configurations.
+
+## Ce qui n'est pas fait
+
+- **Maquettes Figma** : à construire à partir de ces jetons (les valeurs ci-dessus peuvent être saisies telles quelles comme variables Figma). Je ne peux pas créer le fichier moi-même.
+- **Carte vectorielle** : voir plus haut.
+- **Polices embarquées** : le thème charge les polices au premier affichage (Google Fonts). Pour la version publiée, elles doivent être incluses dans l'application (hors ligne, et pas d'appel réseau vers un tiers) : prévu en phase 6.
+- **Logotype arabe** : voir [MARQUE.md](MARQUE.md).
+- **Illustrations** des écrans vides et de l'accueil.
+- **Retour sonore et vibration** des demandes entrantes (chauffeur) : existant dans l'app actuelle, à reprendre en phase 6.
+- **Intégration** dans les deux applications : phase 6.
