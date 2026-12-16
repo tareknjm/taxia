@@ -35,8 +35,8 @@ export async function makeBooking(ride, client, party, expiresInSec = 30) {
     [ride, client, party, expiresInSec])).rows[0].id;
 }
 
-export const call = (fn, booking, command, actor) =>
-  q(`SELECT ${fn}($1,$2,$3) AS r`, [booking, command, actor]).then((r) => r.rows[0].r);
+export const call = (kind, booking, command, actor) =>
+  q('SELECT fn_booking_command($1,$2,$3,$4) AS r', [kind, booking, command, actor]).then((r) => r.rows[0].r);
 
 export const ride = (id) => q('SELECT * FROM rides WHERE id=$1', [id]).then((r) => r.rows[0]);
 export { q, randomUUID };

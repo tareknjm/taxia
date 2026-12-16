@@ -10,8 +10,8 @@ test('T04 — deux groupes de 2 pour les 2 dernières places : un accepté, un r
   const b1 = await makeBooking(r, await user('client'), 2);
   const b2 = await makeBooking(r, await user('client'), 2);
   const res = await Promise.all([
-    call('fn_accept_booking', b1, randomUUID(), driver),
-    call('fn_accept_booking', b2, randomUUID(), driver),
+    call('accept', b1, randomUUID(), driver),
+    call('accept', b2, randomUUID(), driver),
   ]);
   assert.equal(res.filter((x) => x.ok).length, 1);
   assert.equal(res.find((x) => !x.ok).reason, 'places_indisponibles');
@@ -24,7 +24,7 @@ test('T04 bis — 50 demandes concurrentes de 1 place sur 6 places : jamais plus
   const { driver, ride: r, user } = await makeRide(6);
   const ids = [];
   for (let i = 0; i < 50; i++) ids.push(await makeBooking(r, await user('client'), 1));
-  const res = await Promise.all(ids.map((b) => call('fn_accept_booking', b, randomUUID(), driver)));
+  const res = await Promise.all(ids.map((b) => call('accept', b, randomUUID(), driver)));
   assert.equal(res.filter((x) => x.ok).length, 6);
   assert.equal((await ride(r)).committed_seats, 6);
 });
@@ -33,8 +33,8 @@ test('T05 — acceptation après échéance : expirée, aucune place engagée, m
   const { driver, ride: r, user } = await makeRide(4);
   const b = await makeBooking(r, await user('client'), 2, -1);
   const cmd = randomUUID();
-  const first = await call('fn_accept_booking', b, cmd, driver);
-  const replay = await call('fn_accept_booking', b, cmd, driver);
+  const first = await call('accept', b, cmd, driver);
+  const replay = await call('accept', b, cmd, driver);
   assert.equal(first.reason, 'expired');
   assert.deepEqual(replay, first);
   assert.equal((await ride(r)).committed_seats, 0);
@@ -44,11 +44,11 @@ test('T06 — annulation et montée simultanées : une seule transition validée
   const { driver, ride: r, user } = await makeRide(4);
   const client = await user('client');
   const b = await makeBooking(r, client, 2);
-  await call('fn_accept_booking', b, randomUUID(), driver);
-  await call('fn_start_approach', b, randomUUID(), driver);
+  await call('accept', b, randomUUID(), driver);
+  await call('approach', b, randomUUID(), driver);
   const [cancel, board] = await Promise.all([
-    call('fn_cancel_booking', b, randomUUID(), client),
-    call('fn_board_booking', b, randomUUID(), driver),
+    call('cancel', b, randomUUID(), client),
+    call('board', b, randomUUID(), driver),
   ]);
   assert.equal([cancel, board].filter((x) => x.ok).length, 1);
   const row = await ride(r);
@@ -60,13 +60,13 @@ test('T06 — annulation et montée simultanées : une seule transition validée
 test('T08 — dépose rejouée : une seule dépose, 2 sièges libérés au total', async () => {
   const { driver, ride: r, user } = await makeRide(4);
   const b = await makeBooking(r, await user('client'), 2);
-  await call('fn_accept_booking', b, randomUUID(), driver);
-  await call('fn_start_approach', b, randomUUID(), driver);
-  await call('fn_board_booking', b, randomUUID(), driver);
+  await call('accept', b, randomUUID(), driver);
+  await call('approach', b, randomUUID(), driver);
+  await call('board', b, randomUUID(), driver);
   const cmd = randomUUID();
-  const first = await call('fn_drop_booking', b, cmd, driver);
-  const replay = await call('fn_drop_booking', b, cmd, driver);
-  const again = await call('fn_drop_booking', b, randomUUID(), driver); // nouvelle commande, déjà déposé
+  const first = await call('drop', b, cmd, driver);
+  const replay = await call('drop', b, cmd, driver);
+  const again = await call('drop', b, randomUUID(), driver); // nouvelle commande, déjà déposé
   assert.equal(first.ok, true);
   assert.deepEqual(replay, first);
   assert.equal(again.ok, false);
@@ -77,6 +77,6 @@ test('T08 — dépose rejouée : une seule dépose, 2 sièges libérés au total
 test('Un autre chauffeur ne peut pas accepter une demande', async () => {
   const { ride: r, user } = await makeRide(4);
   const b = await makeBooking(r, await user('client'), 1);
-  const res = await call('fn_accept_booking', b, randomUUID(), await user('driver'));
+  const res = await call('accept', b, randomUUID(), await user('driver'));
   assert.equal(res.reason, 'forbidden');
 });
