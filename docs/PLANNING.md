@@ -6,7 +6,7 @@ Les jalons (colonne de droite) sont ceux du CDC §08.
 
 | Sem. | Dates | Travail | Jalon |
 |---|---|---|---|
-| S1 | 14 → 20 déc | Mise en place du dépôt, Docker (PostGIS, Redis), schéma SQL initial, CI. Préparer le guide d'entretien terrain. | |
+| S1 | 14 → 20 déc | Mise en place du dépôt, Docker (PostGIS), schéma SQL initial, CI. Préparer le guide d'entretien terrain. | |
 | S2 | 21 → 27 déc | Entretiens chauffeurs/usagers, relevé GPS de 2–3 lignes à Rabat (sens, arrêts, points de montée/dépose). Fiches datées. Valider seuils (30 s, 200 m, 120 s). | **CDC soumis à validation** |
 | S3 | 28 déc → 3 jan | UML (cas d'usage, séquences réservation/montée/dépose, états de réservation), modèle de données, tracé des lignes en GeoJSON. | |
 | S4 | 4 → 10 jan | Maquettes Figma : app client, app chauffeur (gestes larges, alerte sonore), back-office. Revue avec 2–3 chauffeurs. | **Dossier de conception** |
