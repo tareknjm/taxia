@@ -5,11 +5,12 @@ import { DbModule } from './db.module';
 import { DossiersModule } from './dossiers/dossiers.module';
 import { HealthController } from './health.controller';
 import { LinesModule } from './lines/lines.module';
+import { QualityModule } from './quality/quality.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { RidesModule } from './rides/rides.module';
 
 @Module({
-  imports: [DbModule, AuthModule, DossiersModule, LinesModule, RidesModule, BookingsModule, RealtimeModule],
+  imports: [DbModule, AuthModule, DossiersModule, LinesModule, RidesModule, BookingsModule, RealtimeModule, QualityModule],
   controllers: [HealthController],
 })
 export class AppModule {}
