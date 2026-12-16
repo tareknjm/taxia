@@ -1,4 +1,4 @@
-// Démonstration de BF1 à BF4 par de vraies requêtes HTTP. Lancer : npm run demo
+// Démonstration de BF1 à BF5 par de vraies requêtes HTTP. Lancer : npm run demo
 // Crée ses propres comptes, sa ville et sa ligne fictives dans la base LOCALE.
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
@@ -209,8 +209,35 @@ try {
   check('BF4-US04', 'Dépose : 4 places de nouveau libres', st.seats === '0/0/4', `${st.state}, ${st.seats}`);
   socket.close();
 
+  title('BF5 - Historique, note et modération');
+  r = await call('GET', '/bookings', client.token);
+  const past = r.body.items.map((b) => `${b.reference} ${b.state}`).join(', ');
+  check('BF5-US01', 'La cliente retrouve ses réservations et leur issue', r.body.items.length === 3, past);
+  r = await call('POST', `/bookings/${late.id}/review`, client.token, { rating: 1 });
+  check('T09', 'Avis sur un trajet non effectué : bloqué', r.status === 409, `${r.status} ${r.body.message}`);
+  await call('POST', `/bookings/${followed.id}/review`, client.token, { rating: 4, comment: 'Conduite souple' });
+  r = await call('POST', `/bookings/${followed.id}/review`, client.token, { rating: 5 });
+  check('BF5-US02', 'Un seul avis par trajet', r.status === 409, `${r.status} ${r.body.message}`);
+  await move(5, 33.99 - 0.0115);
+  l = await search({ pickup: { lon: LON, lat: 33.97 }, dropoff: { lon: LON, lat: 33.96 } });
+  check('BF5-RG03', 'La note apparaît dans la recherche', l[0]?.rating === 4, `note ${l[0]?.rating} sur ${l[0]?.ratingCount} avis`);
+
+  const support = await account('client', 'Nadia (support)');
+  await app.get(DbService).query(`UPDATE users SET role = 'support' WHERE id = $1`, [support.id]);
+  const report = (await call('POST', `/bookings/${followed.id}/reports`, client.token, { reason: 'Sac oublié à bord' })).body;
+  check('BF5-US03', 'Le signalement reçoit une référence et un statut', report.state === 'open', `${report.reference}, ${report.state}`);
+  await call('POST', `/reports/${report.id}/take`, support.token);
+  r = await call('POST', `/reports/${report.id}/suspend`, support.token, { account: 'driver', reason: 'Refuse de rendre le sac' });
+  const sanction = r.body.accountDecisions[0];
+  check('BF5-US04', 'Suspension : motif, auteur et date', sanction.decision === 'suspended', `« ${sanction.reason} », ${sanction.agent}, ${sanction.at.slice(0, 16)}`);
+  r = await openRide();
+  check('BF5-US04', 'Chauffeur suspendu : plus de nouvelle course', r.status === 403, `${r.status} ${r.body.message}`);
+  await call('POST', `/accounts/${driver.id}/reinstate`, support.token, { reason: 'Sac rendu' });
+  r = await call('POST', `/reports/${report.id}/close`, support.token, { decision: 'Sac rendu, compte rétabli' });
+  check('BF5-RG02', 'Dossier clos avec sa décision', r.body.state === 'closed', `« ${r.body.decision} », ${r.body.actions.length} actions tracées`);
+
   title('BF2 - Suite de la course');
-  await move(5, 33.975);
+  await move(6, 33.975);
   r = await move(2, 33.99);
   check('T07', 'Position en retard : ignorée', r.body.accepted === false, JSON.stringify(r.body));
   l = await search();
