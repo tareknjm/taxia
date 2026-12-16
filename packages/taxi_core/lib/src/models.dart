@@ -1,0 +1,185 @@
+import 'package:latlong2/latlong.dart';
+
+typedef Json = Map<String, dynamic>;
+
+LatLng _point(dynamic json) => LatLng((json['lat'] as num).toDouble(), (json['lon'] as num).toDouble());
+
+class User {
+  User.fromJson(Json j)
+      : id = j['id'],
+        email = j['email'],
+        name = j['displayName'],
+        role = j['role'],
+        suspended = j['state'] == 'suspended';
+  final String id, email, name, role;
+  final bool suspended;
+}
+
+class City {
+  City.fromJson(Json j)
+      : id = j['id'],
+        name = j['name'];
+  final int id;
+  final String name;
+}
+
+class Stop {
+  Stop.fromJson(Json j)
+      : name = j['name'],
+        at = _point(j);
+  final String name;
+  final LatLng at;
+}
+
+class TaxiLine {
+  TaxiLine.fromJson(Json j)
+      : id = j['id'],
+        cityId = j['cityId'],
+        label = j['label'],
+        direction = j['direction'],
+        path = [
+          for (final c in j['coordinates'] as List)
+            LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()),
+        ],
+        stops = [for (final s in j['stops'] as List) Stop.fromJson(s)];
+  final String id, label, direction;
+  final int cityId;
+  final List<LatLng> path;
+  final List<Stop> stops;
+}
+
+const dossierDocuments = {
+  'permis': 'Permis de conduire',
+  'carte_grise': 'Carte grise',
+  'agrement': 'Agrément',
+  'assurance': 'Assurance',
+};
+
+class Dossier {
+  Dossier.fromJson(Json j)
+      : state = j['state'],
+        licenseNumber = j['licenseNumber'],
+        reason = j['decisionReason'],
+        plate = j['vehicle']['plate'],
+        model = j['vehicle']['model'],
+        maxSeats = j['vehicle']['maxSeats'],
+        documents = {for (final d in j['documents'] as List) d['type'] as String: d['ref'] as String};
+  final String state, licenseNumber, plate, model;
+  final String? reason;
+  final int maxSeats;
+  final Map<String, String> documents;
+}
+
+class Ride {
+  Ride.fromJson(Json j)
+      : id = j['id'],
+        lineId = j['lineId'],
+        label = j['label'],
+        direction = j['direction'],
+        capacity = j['capacity'],
+        committed = j['committedSeats'],
+        onboard = j['onboardSeats'],
+        free = j['freeSeats'],
+        lastSeq = (j['lastSeq'] as num).toInt();
+  final String id, lineId, label, direction;
+  final int capacity, committed, onboard, free, lastSeq;
+}
+
+class TaxiOption {
+  TaxiOption.fromJson(Json j)
+      : rideId = j['rideId'],
+        direction = j['direction'],
+        driverName = j['driverName'],
+        vehicleModel = j['vehicleModel'],
+        freeSeats = j['freeSeats'],
+        direct = j['kind'] == 'direct',
+        etaSec = j['etaSec'],
+        detourSec = j['detourSec'],
+        rating = (j['rating'] as num?)?.toDouble(),
+        ratingCount = j['ratingCount'],
+        position = _point(j['position']);
+  final String rideId, direction, driverName, vehicleModel;
+  final int freeSeats, etaSec, detourSec, ratingCount;
+  final bool direct;
+  final double? rating;
+
+  /// Approchée à 100 m environ : la position exacte arrive après l'acceptation.
+  final LatLng position;
+}
+
+class Booking {
+  Booking.fromJson(Json j, {DateTime? receivedAt})
+      : id = j['id'],
+        reference = j['reference'],
+        state = j['state'],
+        version = j['version'],
+        partySize = j['partySize'],
+        refusalReason = j['refusalReason'],
+        direction = j['direction'],
+        driverName = j['driverName'],
+        clientName = j['clientName'],
+        reviewed = j['reviewed'],
+        createdAt = DateTime.parse(j['createdAt']).toLocal(),
+        pickup = _point(j['pickup']),
+        dropoff = _point(j['dropoff']),
+        _secondsLeft = j['secondsLeft'],
+        _receivedAt = receivedAt ?? DateTime.now();
+
+  final String id, reference, state, direction, driverName, clientName;
+  final String? refusalReason;
+  final int version, partySize;
+  final bool reviewed;
+  final DateTime createdAt, _receivedAt;
+  final LatLng pickup, dropoff;
+  final int? _secondsLeft;
+
+  bool get pending => state == 'pending';
+  bool get active => const {'pending', 'accepted', 'approaching', 'on_board'}.contains(state);
+
+  /// Calculé depuis la réception : une horloge de téléphone déréglée ne fausse pas le décompte.
+  int secondsLeft([DateTime? now]) {
+    final left = (_secondsLeft ?? 0) - (now ?? DateTime.now()).difference(_receivedAt).inSeconds;
+    return left < 0 ? 0 : left;
+  }
+}
+
+/// Taxi suivi en direct, entre l'acceptation et la montée.
+class TaxiView {
+  TaxiView.fromJson(Json j, {DateTime? receivedAt})
+      : bookingId = j['bookingId'],
+        rideId = j['rideId'],
+        driverName = j['driverName'],
+        vehicleModel = j['vehicleModel'],
+        plate = j['plate'],
+        seq = (j['seq'] as num).toInt(),
+        etaSec = j['etaSec'],
+        at = j['lon'] == null ? null : _point(j),
+        _ageSec = j['ageSec'],
+        _receivedAt = receivedAt ?? DateTime.now();
+
+  static const staleAfterSec = 20;
+
+  final String bookingId, rideId, driverName, vehicleModel, plate;
+  final int seq;
+  final int? etaSec, _ageSec;
+  final LatLng? at;
+  final DateTime _receivedAt;
+
+  int? ageSec([DateTime? now]) =>
+      _ageSec == null ? null : _ageSec + (now ?? DateTime.now()).difference(_receivedAt).inSeconds;
+  bool stale([DateTime? now]) => (ageSec(now) ?? staleAfterSec + 1) > staleAfterSec;
+
+  /// Une mesure en retard ne fait jamais reculer le taxi (BF4-RG02).
+  bool supersedes(TaxiView? shown) => shown == null || shown.bookingId != bookingId || seq > shown.seq;
+}
+
+class Report {
+  Report.fromJson(Json j)
+      : reference = j['reference'],
+        bookingReference = j['bookingReference'],
+        reason = j['reason'],
+        state = j['state'],
+        decision = j['decision'];
+  final String reference, bookingReference, reason, state;
+  final String? decision;
+}
