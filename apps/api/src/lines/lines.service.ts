@@ -28,8 +28,8 @@ const SELECT = `
   SELECT l.id, l.city_id AS "cityId", l.label, l.direction, l.version, l.published,
          ST_AsGeoJSON(l.geom)::json -> 'coordinates' AS coordinates,
          round(ST_Length(l.geom::geography)) AS "lengthM",
-         (SELECT json_agg(json_build_object('ord', s.ord, 'name', s.name, 'lon', ST_X(s.geom),
-                   'lat', ST_Y(s.geom), 'progress', s.progress) ORDER BY s.ord)
+         (SELECT coalesce(json_agg(json_build_object('ord', s.ord, 'name', s.name, 'lon', ST_X(s.geom),
+                   'lat', ST_Y(s.geom), 'progress', s.progress) ORDER BY s.ord), '[]')
           FROM line_stops s WHERE s.line_id = l.id) AS stops
   FROM lines l`;
 
