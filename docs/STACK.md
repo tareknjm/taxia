@@ -6,7 +6,7 @@ Choix arrêtés le 16 décembre 2026. Chaque choix est justifié par une exigenc
 
 ```
  Flutter client ─┐                       ┌─ PostgreSQL 16 + PostGIS 3  (données, géo, verrous)
- Flutter chauffeur ─┼─ HTTPS + WebSocket ─► API NestJS ─┼─ Redis 7  (pub/sub temps réel, files d'expiration)
+ Flutter chauffeur ─┼─ HTTPS + WebSocket ─► API NestJS ─┼─ Redis 7  (pub/sub temps réel)
  Back-office Next ─┘                       └─ Service prévision (Python/FastAPI)  [BF6, optionnel]
  Simulateur (TS, graine) ──► API (mêmes endpoints que les apps)
 ```
@@ -18,7 +18,7 @@ Choix arrêtés le 16 décembre 2026. Chaque choix est justifié par une exigenc
 | Base de données | **PostgreSQL 16 + PostGIS 3** | Géométrie des lignes (`LineString`), corridor 200 m (`ST_DWithin` en `geography`), progression le long de la ligne (`ST_LineLocatePoint`) — le cœur de l'appariement BF2. Verrous de ligne et contraintes `CHECK` pour garantir zéro dépassement de capacité (BF3). |
 | Accès données | **`pg` + SQL versionné** (`db/migrations`) | Le SQL spatial et les verrous `FOR UPDATE` doivent rester lisibles et testables ; un ORM masquerait ce qui compte. |
 | Temps réel | **Socket.IO (WebSocket) + Redis pub/sub** | Positions < 3 s (95 %), reconnexion avec resynchronisation (BF4-RG02), salons par course = accès limité au groupe accepté (BF4-RG01). |
-| Expiration des demandes (30 s) | **BullMQ (Redis)** + filet de sécurité SQL (`expires_at`) | Une acceptation tardive est rejetée côté base même si la file a du retard (BF3-US04). |
+| Expiration des demandes (30 s) | **Balayage SQL chaque seconde** dans l'API (`FOR UPDATE SKIP LOCKED`) | L'échéance vit en base : lecture et acceptation la vérifient elles-mêmes, donc un balayage en retard est sans danger (BF3-US04). Pas de file Redis à maintenir. |
 | Notifications | **Firebase Cloud Messaging** (stub local en dev) | T11 : la décision persiste même si le push tombe ; table `notifications` avec tentatives. |
 | Itinéraire / ETA | **OSRM** (extrait Maroc, Docker) avec repli sur la distance le long de la ligne | ETA et détour des trajets croisés (BF2-US04, plafond 120 s). |
 | Back-office | **Next.js (App Router) + Tailwind + MapLibre GL** | Tracer/éditer les lignes et arrêts (BF1-US04), dossiers, modération, statistiques. |
@@ -47,7 +47,7 @@ grand-taxi/
 
 ## Décisions techniques structurantes
 
-1. **Capacité garantie par la base, pas seulement par le code.** `rides` porte `capacity_offered`, `committed_seats`, `onboard_seats` avec `CHECK (committed_seats + onboard_seats <= capacity_offered)`. L'acceptation est une fonction SQL atomique (`fn_accept_booking`) : verrou de la course, relecture du solde, engagement ou refus « places indisponibles ». Deux acceptations concurrentes (T04) ne peuvent pas dépasser le solde, même avec un bug applicatif.
+1. **Capacité garantie par la base, pas seulement par le code.** `rides` porte `capacity_offered`, `committed_seats`, `onboard_seats` avec `CHECK (committed_seats + onboard_seats <= capacity_offered)`. L'acceptation est une fonction SQL atomique (`fn_booking_command`) : verrou de la course, relecture du solde, engagement ou refus « places indisponibles ». Deux acceptations concurrentes (T04) ne peuvent pas dépasser le solde, même avec un bug applicatif.
 2. **Idempotence par commande.** Toute mutation porte un `command_id` (UUID client). La table `commands` renvoie le résultat enregistré au rejeu (BF3-RG03, T05, T08).
 3. **Transitions d'état gardées.** Un `UPDATE … WHERE state = <attendu>` + colonne `version` : seule la première transition admissible gagne (T06 annulation vs montée).
 4. **Positions ordonnées.** Chaque message GPS a un `seq` ; `UPDATE rides SET … WHERE last_seq < $seq` ignore les mesures anciennes (T07). Position périmée > 20 s ⇒ course exclue de la recherche.
