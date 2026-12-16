@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { z } from 'zod';
-import { AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
+import { AllowSuspended, AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
 import { ZodPipe } from '../common/zod.pipe';
 import { openRideSchema, positionSchema, RidesService } from './rides.service';
 import { searchSchema, SearchService } from './search.service';
@@ -19,6 +19,7 @@ export class RidesController {
   }
 
   @Roles('driver')
+  @AllowSuspended()
   @Get('current')
   current(@CurrentUser() user: AuthUser) {
     return this.rides.current(user.id);
@@ -33,6 +34,7 @@ export class RidesController {
   }
 
   @Roles('driver')
+  @AllowSuspended()
   @HttpCode(200)
   @Post(':id/position')
   position(
@@ -44,6 +46,7 @@ export class RidesController {
   }
 
   @Roles('driver')
+  @AllowSuspended()
   @HttpCode(200)
   @Post(':id/close')
   close(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
