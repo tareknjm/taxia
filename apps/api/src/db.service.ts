@@ -1,10 +1,12 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 
+export const databaseUrl = process.env.DATABASE_URL ?? 'postgres://taxi:taxi_dev@localhost:5433/taxi';
+
 @Injectable()
 export class DbService implements OnModuleDestroy {
   readonly pool = new Pool({
-    connectionString: process.env.DATABASE_URL ?? 'postgres://taxi:taxi_dev@localhost:5433/taxi',
+    connectionString: databaseUrl,
     max: 20,
   });
 
