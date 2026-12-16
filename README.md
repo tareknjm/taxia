@@ -16,7 +16,8 @@ docker compose -f infra/docker-compose.yml up -d
 cd apps/api
 npm install
 npm run migrate
-npm test
+npm test        # base séparée « taxi_test », créée au premier lancement
+npm run seed    # ligne, chauffeur approuvé et cliente de test
 npm run dev
 ```
 
@@ -28,15 +29,38 @@ $env:ADMIN_EMAIL = "..."; $env:ADMIN_PASSWORD = "..."; npm run create-admin
 
 En production, la variable `JWT_SECRET` est obligatoire.
 
-L'API écoute sur `http://localhost:3000`, `GET /health` vérifie la base.
+L'API écoute sur `http://localhost:3100`, `GET /health` vérifie la base.
 
 Voir BF1 à BF5 en action, chaque réponse à côté de l'exigence du cahier des charges : `npm run demo` (dans `apps/api`).
+
+## Applications mobiles
+
+L'API doit tourner. Dans deux terminaux, sans téléphone :
+
+```powershell
+cd apps/driver_app
+flutter run -d chrome
+```
+
+```powershell
+cd apps/client_app
+flutter run -d chrome
+```
+
+Les comptes de test sont dans `ACCOUNTS`, en haut de `apps/api/scripts/seed.mjs`.
+
+En mode debug, l'application chauffeur simule la conduite le long de la ligne. Pour utiliser le vrai GPS : `--dart-define=SIMULATE_DRIVING=false`.
+
+Sur un téléphone Android relié au même réseau : `--dart-define=API_URL=http://<adresse du PC>:3100`.
 
 ## Structure
 
 ```
-apps/api/       API NestJS
-db/migrations/  schéma SQL versionné (PostGIS)
-infra/          docker-compose
-docs/           stack, planning
+apps/api/            API NestJS
+apps/client_app/     application client (Flutter)
+apps/driver_app/     application chauffeur (Flutter)
+packages/taxi_core/  code commun aux deux applications
+db/migrations/       schéma SQL versionné (PostGIS)
+infra/               docker-compose
+docs/                stack, planning
 ```
