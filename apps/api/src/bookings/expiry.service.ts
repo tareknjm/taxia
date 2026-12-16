@@ -1,29 +1,19 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { Periodic } from '../common/periodic';
 import { DbService } from '../db.service';
-
-const INTERVAL_MS = 1000;
 
 /**
  * Clôt les demandes sans réponse (BF3-US04). Un retard ou un arrêt du balayage reste sans danger :
  * la lecture et l'acceptation vérifient elles-mêmes l'échéance.
  */
 @Injectable()
-export class ExpiryService implements OnModuleInit, OnModuleDestroy {
-  private readonly log = new Logger(ExpiryService.name);
-  private timer?: NodeJS.Timeout;
-  private running: Promise<unknown> = Promise.resolve();
-  private stopped = false;
-
-  constructor(private readonly db: DbService) {}
-
-  onModuleInit() {
-    this.schedule();
+export class ExpiryService extends Periodic {
+  constructor(private readonly db: DbService) {
+    super(1000);
   }
 
-  async onModuleDestroy() {
-    this.stopped = true;
-    clearTimeout(this.timer);
-    await this.running;
+  protected tick() {
+    return this.sweep();
   }
 
   /** SKIP LOCKED : une demande en cours de décision est laissée à cette décision. */
@@ -36,15 +26,5 @@ export class ExpiryService implements OnModuleInit, OnModuleDestroy {
       [clientId],
     );
     return rowCount ?? 0;
-  }
-
-  private schedule() {
-    this.timer = setTimeout(() => {
-      this.running = this.sweep()
-        .catch((e) => this.log.error(`balayage des demandes : ${e.message}`))
-        .finally(() => {
-          if (!this.stopped) this.schedule();
-        });
-    }, INTERVAL_MS);
   }
 }
