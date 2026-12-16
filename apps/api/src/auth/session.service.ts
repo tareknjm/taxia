@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { DbService } from '../db.service';
 
@@ -8,6 +8,7 @@ export interface AuthUser {
   email: string;
   displayName: string;
   role: Role;
+  state: 'active' | 'suspended';
 }
 
 /** Vérification d'un jeton, commune aux requêtes HTTP et aux connexions WebSocket. */
@@ -27,13 +28,11 @@ export class SessionService {
       throw new UnauthorizedException('session_expired');
     }
     // Relu à chaque fois : une suspension ou un changement de rôle s'applique immédiatement.
-    const { rows } = await this.db.query<AuthUser & { state: string }>(
+    const { rows } = await this.db.query<AuthUser>(
       'SELECT id, email, display_name AS "displayName", role, state FROM users WHERE id = $1',
       [claims.sub],
     );
     if (!rows[0]) throw new UnauthorizedException('session_expired');
-    const { state, ...user } = rows[0];
-    if (state !== 'active') throw new ForbiddenException('account_suspended');
-    return { user, expiresAt: new Date(claims.exp * 1000) };
+    return { user: rows[0], expiresAt: new Date(claims.exp * 1000) };
   }
 }

@@ -16,7 +16,7 @@ test('BF1-US01 — inscription, connexion, profil ; le mot de passe ne sort jama
   const a = await api.account('client');
   const login = await api.req('POST', '/auth/login', { body: { email: a.email.toUpperCase(), password: a.password } });
   assert.equal(login.status, 200);
-  assert.deepEqual(Object.keys(login.body.user).sort(), ['displayName', 'email', 'id', 'role']);
+  assert.deepEqual(Object.keys(login.body.user).sort(), ['displayName', 'email', 'id', 'role', 'state']);
   const me = await api.req('GET', '/auth/me', { token: login.body.token });
   assert.equal(me.body.id, a.id);
 });
@@ -51,9 +51,10 @@ test('Adresse déjà utilisée : 409', async () => {
   assert.equal(r.status, 409);
 });
 
-test('Un compte suspendu perd l’accès immédiatement, même avec un jeton valide', async () => {
+test('Un compte suspendu perd aussitôt ses droits, même avec un jeton valide', async () => {
   const a = await api.account('client');
   await api.db.query(`UPDATE users SET state = 'suspended' WHERE id = $1`, [a.id]);
-  assert.equal((await api.req('GET', '/auth/me', { token: a.token })).status, 403);
-  assert.equal((await api.req('POST', '/auth/login', { body: { email: a.email, password: a.password } })).status, 403);
+  const r = await api.req('GET', '/cities', { token: a.token });
+  assert.deepEqual([r.status, r.body.message], [403, 'account_suspended']);
+  assert.equal((await api.req('GET', '/auth/me', { token: a.token })).body.state, 'suspended');
 });

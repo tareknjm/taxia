@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -36,7 +35,7 @@ export class AuthService {
     try {
       const { rows } = await this.db.query<AuthUser>(
         `INSERT INTO users (email, password_hash, display_name, role) VALUES ($1,$2,$3,$4)
-         RETURNING id, email, display_name AS "displayName", role`,
+         RETURNING id, email, display_name AS "displayName", role, state`,
         [input.email, hash, input.displayName, input.role],
       );
       return this.session(rows[0]);
@@ -47,15 +46,15 @@ export class AuthService {
   }
 
   async login(input: z.infer<typeof loginSchema>) {
-    const { rows } = await this.db.query<AuthUser & { hash: string; state: string }>(
+    const { rows } = await this.db.query<AuthUser & { hash: string }>(
       `SELECT id, email, display_name AS "displayName", role, password_hash AS hash, state
        FROM users WHERE email = $1`,
       [input.email],
     );
     const ok = await verifyPassword(input.password, rows[0]?.hash ?? (await this.dummyHash));
     if (!rows[0] || !ok) throw new UnauthorizedException('bad_credentials');
-    const { hash: _hash, state, ...user } = rows[0];
-    if (state !== 'active') throw new ForbiddenException('account_suspended');
+    const { hash: _hash, ...user } = rows[0];
+    // Un compte suspendu se connecte : l'application lui montre sa situation et sa course en cours.
     return this.session(user);
   }
 

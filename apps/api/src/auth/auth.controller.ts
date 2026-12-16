@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { ZodPipe } from '../common/zod.pipe';
-import { AuthUser, CurrentUser, Public } from './auth.guard';
+import { AllowSuspended, AuthUser, CurrentUser, Public } from './auth.guard';
 import { AuthService, loginSchema, registerSchema } from './auth.service';
 
 @Controller('auth')
@@ -21,6 +21,7 @@ export class AuthController {
     return this.auth.login(body);
   }
 
+  @AllowSuspended()
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return user;
