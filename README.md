@@ -62,6 +62,7 @@ apps/driver_app/     application chauffeur (Flutter)
 packages/taxi_core/  code commun aux deux applications
 packages/taxi_ui/    design system (thème, composants)
 apps/design_gallery/ catalogue visuel du design system
+apps/prototype/      maquettes cliquables (69 écrans, FR et AR)
 db/migrations/       schéma SQL versionné (PostGIS)
 infra/               docker-compose
 docs/                stack, planning
