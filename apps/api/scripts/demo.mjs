@@ -1,0 +1,161 @@
+// Démonstration de BF1 et BF2 par de vraies requêtes HTTP. Lancer : npm run demo
+// Crée ses propres comptes, sa ville et sa ligne fictives dans la base LOCALE.
+import { createRequire } from 'node:module';
+import { randomUUID } from 'node:crypto';
+
+const dbUrl = process.env.DATABASE_URL ?? 'postgres://taxi:taxi_dev@localhost:5433/taxi';
+if (!['localhost', '127.0.0.1'].includes(new URL(dbUrl).hostname)) {
+  console.error('La démonstration crée un compte admin : elle ne tourne que sur une base locale.');
+  process.exit(1);
+}
+
+const require = createRequire(import.meta.url);
+require('reflect-metadata');
+const { NestFactory } = require('@nestjs/core');
+const { FastifyAdapter } = require('@nestjs/platform-fastify');
+const { AppModule } = require('../dist/app.module.js');
+const { DbService } = require('../dist/db.service.js');
+
+const app = await NestFactory.create(AppModule, new FastifyAdapter(), { logger: ['error'] });
+await app.listen(0, '127.0.0.1');
+const base = await app.getUrl();
+const run = randomUUID().slice(0, 6);
+let failures = 0;
+
+const call = async (method, path, token, body) => {
+  const r = await fetch(base + path, {
+    method,
+    headers: {
+      ...(body && { 'content-type': 'application/json' }),
+      ...(token && { authorization: `Bearer ${token}` }),
+    },
+    body: body && JSON.stringify(body),
+  });
+  const text = await r.text();
+  return { status: r.status, body: text ? JSON.parse(text) : null };
+};
+const title = (t) => console.log(`\n=== ${t} ===`);
+const check = (ref, expected, ok, got) => {
+  if (!ok) failures++;
+  console.log(`${ok ? '[OK]   ' : '[ECHEC]'} ${ref.padEnd(9)} ${expected}\n          réponse : ${got}`);
+};
+const account = async (role, displayName) => {
+  const credentials = { email: `demo-${role}-${run}-${randomUUID().slice(0, 4)}@test.local`, password: randomUUID() };
+  const r = await call('POST', '/auth/register', null, { ...credentials, displayName, role });
+  return { ...credentials, id: r.body.user.id, token: r.body.token };
+};
+
+try {
+  title('BF1 - Comptes');
+  const client = await account('client', 'Salma (cliente)');
+  const driver = await account('driver', 'Hassan (chauffeur)');
+  const admin = await account('client', 'Administrateur démo');
+  await app.get(DbService).query(`UPDATE users SET role = 'admin' WHERE id = $1`, [admin.id]);
+
+  let r = await call('POST', '/auth/login', null, { email: client.email, password: client.password });
+  check('BF1-US01', 'La cliente se connecte', r.status === 200, `${r.status}, rôle ${r.body.user?.role}`);
+  r = await call('GET', '/auth/me', 'jeton-invalide');
+  check('BF1-US01', 'Une session invalide ramène à la connexion', r.status === 401, `${r.status} ${r.body.message}`);
+  r = await call('GET', '/dossiers', client.token);
+  check('BF1-RG03', 'Une cliente ne voit pas les dossiers', r.status === 403, `${r.status} ${r.body.message}`);
+
+  title('BF1 - Ligne');
+  const LON = -6.85;
+  const city = (await call('POST', '/cities', admin.token, { name: `Ville démo ${run}` })).body;
+  const line = (await call('POST', '/lines', admin.token, {
+    cityId: city.id,
+    label: 'Ligne fictive',
+    direction: 'Nord → Sud',
+    coordinates: [[LON, 34.0], [LON, 33.95]],
+    stops: [
+      { name: 'Gare', lon: LON, lat: 34.0 },
+      { name: 'Marché', lon: LON, lat: 33.98 },
+      { name: 'Faculté', lon: LON, lat: 33.95 },
+    ],
+  })).body;
+  const visible = async () => (await call('GET', `/cities/${city.id}/lines`, client.token)).body.length;
+  let n = await visible();
+  check('BF1-US04', 'Un brouillon est invisible pour la cliente', n === 0, `${n} ligne visible`);
+  await call('POST', `/lines/${line.id}/publish`, admin.token);
+  n = await visible();
+  check('BF1-US04', 'La ligne publiée apparaît dans sa ville', n === 1, `${n} ligne visible, ${line.lengthM} m`);
+  r = await call('POST', `/lines/${line.id}/reverse`, admin.token, { direction: 'Sud → Nord' });
+  const order = r.body.stops.map((s) => s.name).join(' > ');
+  check('BF1-US04', "Inverser le sens change l'ordre de passage", order === 'Faculté > Marché > Gare', order);
+
+  title('BF1 - Dossier du chauffeur');
+  const openRide = () => call('POST', '/rides', driver.token, { lineId: line.id, capacity: 4 });
+  const dossier = (types) => ({
+    licenseNumber: `AG-${run}`,
+    vehicle: { plate: `DEMO-${run}`, model: 'Dacia Lodgy', maxSeats: 6 },
+    documents: types.map((type) => ({ type, ref: `demo/${type}.pdf` })),
+  });
+  const ALL = ['permis', 'carte_grise', 'agrement', 'assurance'];
+  const { id } = (await call('PUT', '/dossiers/me', driver.token, dossier(ALL.slice(0, 3)))).body;
+  r = await call('POST', '/dossiers/me/submit', driver.token);
+  check('BF1-US02', 'Un dossier incomplet indique la pièce manquante', r.body.missing?.[0] === 'assurance', `${r.status}, manque : ${r.body.missing}`);
+  await call('PUT', '/dossiers/me', driver.token, dossier(ALL));
+  r = await call('POST', '/dossiers/me/submit', driver.token);
+  check('BF1-US02', 'Un dossier complet attend une décision', r.body.state === 'submitted', r.body.state);
+  await call('POST', `/dossiers/${id}/decision`, admin.token, { decision: 'rejected', reason: 'Assurance illisible' });
+  r = await call('GET', '/dossiers/me', driver.token);
+  check('BF1-US03', 'Le chauffeur voit le motif du refus', r.body.decisionReason === 'Assurance illisible', `${r.body.state}, « ${r.body.decisionReason} »`);
+  r = await openRide();
+  check('T01', 'Chauffeur refusé : départ bloqué', r.status === 409, `${r.status} ${r.body.message}`);
+  await call('PUT', '/dossiers/me', driver.token, dossier(ALL));
+  await call('POST', '/dossiers/me/submit', driver.token);
+  r = await call('POST', `/dossiers/${id}/decision`, admin.token, { decision: 'approved' });
+  const history = r.body.history.map((h) => `${h.decision} le ${h.decidedAt.slice(0, 16)}`).join(', ');
+  check('T01', "Le refus et l'approbation sont datés", r.body.history.length === 2, history);
+
+  title('BF2 - Course');
+  r = await openRide();
+  const ride = r.body;
+  check('BF2-US01', 'Chauffeur approuvé : course ouverte à 4 places', r.status === 201 && ride.freeSeats === 4, `${r.status}, ${ride.freeSeats} places libres`);
+  r = await openRide();
+  check('BF2-RG01', 'Une seule course ouverte par chauffeur', r.status === 409, `${r.status} ${r.body.message}`);
+
+  const search = async (over = {}) =>
+    (await call('POST', '/rides/search', client.token, {
+      cityId: city.id, pickup: { lon: LON, lat: 33.98 }, dropoff: { lon: LON, lat: 33.96 }, partySize: 2, ...over,
+    })).body;
+  const move = (seq, lat) =>
+    call('POST', `/rides/${ride.id}/position`, driver.token, { seq, lon: LON, lat, measuredAt: new Date().toISOString() });
+  const found = (l) => `${l.length} taxi trouvé`;
+
+  let l = await search();
+  check('BF2-RG03', 'Taxi sans position : invisible', l.length === 0, found(l));
+  await move(1, 33.99);
+  l = await search();
+  check('BF2-US03', 'Taxi avant le point de montée : proposé', l.length === 1,
+    l[0] ? `${l[0].driverName}, ${l[0].kind}, arrivée dans ${l[0].etaSec} s, note ${l[0].rating ?? 'Nouveau'}` : found(l));
+  l = await search({ partySize: 5 });
+  check('BF2-US01', 'Groupe de 5 pour 4 places : non proposé', l.length === 0, found(l));
+  l = await search({ pickup: { lon: LON, lat: 33.991 } });
+  check('T02', 'Point de montée dépassé de 110 m : non proposé', l.length === 0, found(l));
+  l = await search({ pickup: { lon: LON + 230 / 92_470, lat: 33.98 } });
+  check('T02', 'Cliente à 230 m de la ligne : non proposé', l.length === 0, found(l));
+
+  const metres = (s) => (s * (25 / 3.6)) / 2.6;
+  const crossed = (s) => search({ dropoff: { lon: LON + metres(s) / 92_470, lat: 33.96 } });
+  l = await crossed(110);
+  check('T03', 'Trajet croisé, détour de 110 s : proposé', l[0]?.kind === 'crossed', `${found(l)}, détour ${l[0]?.detourSec} s`);
+  l = await crossed(130);
+  check('T03', 'Trajet croisé, détour de 130 s : écarté', l.length === 0, found(l));
+
+  await move(3, 33.975);
+  r = await move(2, 33.99);
+  check('T07', 'Position en retard : ignorée', r.body.accepted === false, JSON.stringify(r.body));
+  l = await search();
+  check('BF2-US03', 'Le taxi a dépassé la cliente : il disparaît', l.length === 0, found(l));
+  r = await call('POST', `/rides/${ride.id}/close`, driver.token);
+  check('BF4-RG03', 'Course vide : clôture acceptée', r.body.state === 'closed', r.body.state);
+
+  console.log(`\n${failures ? `${failures} vérification(s) en échec` : 'Toutes les vérifications sont conformes.'}`);
+} catch (e) {
+  failures++;
+  console.error('\nDémonstration interrompue :', e);
+} finally {
+  await app.close();
+  process.exitCode = failures ? 1 : 0;
+}
