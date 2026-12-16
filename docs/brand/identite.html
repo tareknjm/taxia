@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blasa : identité visuelle</title>
+<style>
+  :root { --nuit:#0E2A47; --safran:#FFB400; --sable:#F6F3EC; --muted:#4a5b6e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:clamp(16px,4vw,40px); background:var(--sable); color:var(--nuit); font:16px/1.5 "Segoe UI",system-ui,sans-serif; }
+  main { max-width:1040px; margin:0 auto; }
+  h1 { margin:0; font-size:30px; } h2 { margin:40px 0 4px; font-size:22px; }
+  .lead, .note { color:var(--muted); margin:0 0 16px; } .note { font-size:14px; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); }
+  .tile { border-radius:16px; min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px; }
+  .tile small { font-size:12px; opacity:.75; }
+  .sable { background:#fff; } .dark { background:var(--nuit); color:#fff; } .saf { background:var(--safran); }
+  .photo { background:linear-gradient(135deg,#6a8bad,#c9b79c 55%,#3d5a40); }
+  img.s { height:72px; } img.l { height:56px; }
+  .icons { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-end; }
+  .ic { position:relative; width:108px; height:108px; }
+  .ic img { position:absolute; inset:0; width:100%; height:100%; }
+  .mask-circle { border-radius:50%; overflow:hidden; } .mask-squircle { border-radius:28%; overflow:hidden; } .mask-square { border-radius:8%; overflow:hidden; }
+  .safe { position:absolute; inset:21px; border:1.5px dashed #ff4d4d; border-radius:50%; pointer-events:none; }
+  .home { background:linear-gradient(160deg,#1c3b5c,#5a7aa0); padding:18px; border-radius:20px; display:flex; gap:18px; }
+  .home .ic { width:64px; height:64px; }
+  .themed { background:#cfe0ff; } .themed img { filter:none; }
+  table { border-collapse:collapse; width:100%; font-size:14px; background:#fff; border-radius:12px; overflow:hidden; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid #e6e1d6; } th { background:#efeadf; }
+  .sw { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-inline-end:8px; border:1px solid rgba(0,0,0,.15); }
+  .bad { position:relative; } .bad::after { content:"✕"; position:absolute; top:8px; right:12px; color:#c0392b; font-weight:700; }
+  .clear { position:relative; background:#fff; border-radius:16px; padding:36px; display:inline-block; }
+  .clear .box { outline:1.5px dashed #ff4d4d; padding:18px; display:inline-block; }
+  .clear img { height:64px; display:block; }
+  .sizes { display:flex; gap:28px; align-items:flex-end; background:#fff; border-radius:16px; padding:20px; flex-wrap:wrap; }
+  .sizes figure { margin:0; text-align:center; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Blasa <span style="font-weight:400;color:var(--muted)">· identité visuelle v0.1</span></h1>
+<p class="lead">Piste A retenue : la lettre « ب » est une ligne avec un arrêt. Le nom est provisoire (vérification OMPIC à faire).</p>
+
+<h2>Symbole</h2>
+<p class="note">Un trait de 8 unités, un seul point. Le point est l'arrêt : c'est vous, sur la ligne.</p>
+<div class="grid">
+  <div class="tile sable"><img class="s" src="logo/symbole.svg" alt=""><small>couleur</small></div>
+  <div class="tile dark"><img class="s" src="logo/symbole-blanc.svg" alt=""><small>sur nuit</small></div>
+  <div class="tile sable"><img class="s" src="logo/symbole-mono.svg" alt=""><small>une couleur</small></div>
+  <div class="tile saf"><img class="s" src="logo/symbole-mono.svg" alt=""><small>sur safran : mono</small></div>
+</div>
+
+<h2>Logo horizontal</h2>
+<p class="note">Le point du symbole repose sur la ligne de base des lettres. Les lettres sont dessinées avec le même trait que le symbole.</p>
+<div class="grid">
+  <div class="tile sable"><img class="l" src="logo/logo.svg" alt="Blasa"><small>couleur</small></div>
+  <div class="tile dark"><img class="l" src="logo/logo-blanc.svg" alt="Blasa"><small>sur nuit</small></div>
+  <div class="tile sable"><img class="l" src="logo/logo-mono.svg" alt="Blasa"><small>une couleur</small></div>
+  <div class="tile photo"><img class="l" src="logo/logo-mono-blanc.svg" alt="Blasa"><small>sur photo : mono blanc</small></div>
+</div>
+
+<h2>Icône d'application</h2>
+<p class="note">Android adaptatif : fond + premier plan. Le cercle rouge est la zone sûre de 66 sur 108 : rien d'important n'en sort, quelle que soit la forme du téléphone.</p>
+<div class="icons">
+  <div><div class="ic mask-circle"><img src="logo/icone-fond.svg" alt=""><img src="logo/icone-premier-plan.svg" alt=""><div class="safe"></div></div><small>zone sûre</small></div>
+  <div><div class="ic mask-circle"><img src="logo/icone-fond.svg" alt=""><img src="logo/icone-premier-plan.svg" alt=""></div><small>cercle</small></div>
+  <div><div class="ic mask-squircle"><img src="logo/icone-fond.svg" alt=""><img src="logo/icone-premier-plan.svg" alt=""></div><small>arrondi</small></div>
+  <div><div class="ic mask-square"><img src="logo/icone-fond.svg" alt=""><img src="logo/icone-premier-plan.svg" alt=""></div><small>carré</small></div>
+  <div><div class="ic mask-squircle themed"><img src="logo/icone-monochrome.svg" alt="" style="opacity:.75"></div><small>thème Android 13</small></div>
+  <div class="home">
+    <div class="ic mask-squircle"><img src="logo/icone-fond.svg" alt=""><img src="logo/icone-premier-plan.svg" alt=""></div>
+    <div class="ic mask-squircle" style="background:#fff"></div><div class="ic mask-squircle" style="background:#e8d9a8"></div>
+  </div>
+</div>
+
+<h2>Zone de protection et taille minimale</h2>
+<p class="note">Zone de protection : au moins la hauteur du point de chaque côté. Taille minimale : symbole 16 px, logo 80 px de large.</p>
+<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+  <div class="clear"><div class="box"><img src="logo/logo.svg" alt="Blasa"></div></div>
+  <div class="sizes">
+    <figure><img src="logo/symbole.svg" style="height:48px" alt=""><br>48</figure>
+    <figure><img src="logo/symbole.svg" style="height:32px" alt=""><br>32</figure>
+    <figure><img src="logo/symbole.svg" style="height:24px" alt=""><br>24</figure>
+    <figure><img src="logo/symbole.svg" style="height:16px" alt=""><br>16</figure>
+    <figure><img src="logo/logo.svg" style="width:160px" alt=""><br>160</figure>
+    <figure><img src="logo/logo.svg" style="width:80px" alt=""><br>80</figure>
+  </div>
+</div>
+
+<h2>Couleurs</h2>
+<table>
+  <tr><th>Rôle</th><th>Valeur</th><th>Usage</th><th>Contraste</th></tr>
+  <tr><td><span class="sw" style="background:#0E2A47"></span>Nuit</td><td><code>#0E2A47</code></td><td>Texte, logo, fonds sombres</td><td>13,2:1 sur sable · 14,6:1 avec du blanc</td></tr>
+  <tr><td><span class="sw" style="background:#FFB400"></span>Safran</td><td><code>#FFB400</code></td><td>Le point, l'action principale. <b>Jamais de texte safran sur fond clair.</b></td><td>8,2:1 sur nuit · 1,6:1 sur sable</td></tr>
+  <tr><td><span class="sw" style="background:#F6F3EC"></span>Sable</td><td><code>#F6F3EC</code></td><td>Fond clair</td><td>—</td></tr>
+</table>
+
+<h2>À ne pas faire</h2>
+<div class="grid">
+  <div class="tile sable bad"><img class="l" src="logo/logo.svg" style="transform:scaleX(1.5)" alt=""><small>déformer</small></div>
+  <div class="tile sable bad"><img class="l" src="logo/logo.svg" style="filter:hue-rotate(160deg)" alt=""><small>changer les couleurs</small></div>
+  <div class="tile sable bad"><img class="l" src="logo/logo.svg" style="transform:rotate(-12deg)" alt=""><small>incliner</small></div>
+  <div class="tile photo bad"><img class="l" src="logo/logo.svg" alt=""><small>logo couleur sur photo</small></div>
+</div>
+</main>
+</body>
+</html>
