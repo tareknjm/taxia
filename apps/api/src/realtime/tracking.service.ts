@@ -33,7 +33,6 @@ export class TrackingService {
        JOIN lines l ON l.id = r.line_id
        JOIN vehicles v ON v.id = r.vehicle_id
        JOIN users d ON d.id = r.driver_id
-       JOIN users c ON c.id = b.client_id AND c.state = 'active'
        WHERE b.state IN ('accepted', 'approaching')
          AND ($1::uuid IS NULL OR r.id = $1) AND ($2::uuid IS NULL OR b.client_id = $2)`,
       [

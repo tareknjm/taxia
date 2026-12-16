@@ -1,5 +1,5 @@
 import { Controller, Get, Module, NotFoundException } from '@nestjs/common';
-import { AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
+import { AllowSuspended, AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
 import { AuthModule } from '../auth/auth.module';
 import { BookingsModule } from '../bookings/bookings.module';
 import { RidesModule } from '../rides/rides.module';
@@ -14,6 +14,7 @@ export class TrackingController {
 
   /** Même contenu que l'événement `taxi`, pour une application sans WebSocket ouvert. */
   @Roles('client')
+  @AllowSuspended()
   @Get()
   async current(@CurrentUser() user: AuthUser) {
     const [view] = await this.tracking.views({ clientId: user.id });
