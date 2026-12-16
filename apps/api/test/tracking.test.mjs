@@ -213,11 +213,13 @@ test('Latence — 95 % des positions reçues en moins de 3 s (réseau local)', a
   assert.ok(p95 < 3000);
 });
 
-test('T12 (sans la note) — parcours complet, puis clôture et taxi invisible', async () => {
+test('T12 — parcours complet avec la note, puis clôture et taxi invisible', async () => {
   const taxi = await openTaxi(api, admin, line);
   const { client, id } = await booked(taxi);
   for (const a of ['accept', 'approach', 'board', 'drop']) assert.equal((await act(taxi.driver, a, id)).status, 200);
   assert.deepEqual(await seats(taxi.driver), [0, 0, 4]);
+  const review = await api.req('POST', `/bookings/${id}/review`, { token: client.token, body: { rating: 5 } });
+  assert.equal(review.status, 201);
   const closed = await api.req('POST', `/rides/${taxi.ride.id}/close`, { token: taxi.driver.token });
   assert.equal(closed.body.state, 'closed');
   assert.equal((await api.req('GET', `/bookings/${id}`, { token: client.token })).body.state, 'dropped');
