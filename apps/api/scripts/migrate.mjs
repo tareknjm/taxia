@@ -7,8 +7,23 @@ import pg from 'pg';
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 const url = process.env.DATABASE_URL ?? 'postgres://taxi:taxi_dev@localhost:5433/taxi';
 
-const client = new pg.Client({ connectionString: url });
-await client.connect();
+// Crée la base si elle manque (base de test, poste neuf).
+const name = decodeURIComponent(new URL(url).pathname.slice(1));
+let client = new pg.Client({ connectionString: url });
+try {
+  await client.connect();
+} catch (e) {
+  if (e.code !== '3D000') throw e;
+  const adminUrl = new URL(url);
+  adminUrl.pathname = '/postgres';
+  const admin = new pg.Client({ connectionString: adminUrl.href });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(name)}`);
+  await admin.end();
+  console.log('base créée  ', name);
+  client = new pg.Client({ connectionString: url });
+  await client.connect();
+}
 await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
   name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
 
