@@ -13,7 +13,7 @@ Choix arrêtés le 16 décembre 2026. Chaque choix est justifié par une exigenc
 
 | Couche | Choix | Pourquoi |
 |---|---|---|
-| Mobile (client + chauffeur) | **Flutter 3.47 / Dart 3.13** (Riverpod, go_router, dio, flutter_map + OSM, geolocator, firebase_messaging) | Un seul langage pour 2 apps, partage d'un package `taxi_core` (modèles, client API). Carte OSM = pas de clé payante. Géolocalisation arrière-plan côté chauffeur. |
+| Mobile (client + chauffeur) | **Flutter 3.47 / Dart 3.13** (`ChangeNotifier`, http, socket_io_client, flutter_map + OSM, geolocator ; firebase_messaging à venir) | Un seul langage pour 2 apps, partage d'un package `taxi_core` (modèles, client API). Carte OSM = pas de clé payante. Géolocalisation arrière-plan côté chauffeur. |
 | API | **NestJS 11 (TypeScript) sur Fastify** | Modules par bloc BF1–BF6, guards de rôle (BF5-RG01), WebSocket Gateway intégré, validation Zod/class-validator. |
 | Base de données | **PostgreSQL 16 + PostGIS 3** | Géométrie des lignes (`LineString`), corridor 200 m (`ST_DWithin` en `geography`), progression le long de la ligne (`ST_LineLocatePoint`) — le cœur de l'appariement BF2. Verrous de ligne et contraintes `CHECK` pour garantir zéro dépassement de capacité (BF3). |
 | Accès données | **`pg` + SQL versionné** (`db/migrations`) | Le SQL spatial et les verrous `FOR UPDATE` doivent rester lisibles et testables ; un ORM masquerait ce qui compte. |
