@@ -1,7 +1,8 @@
 # Contrat temps réel (BF4)
 
 Connexion Socket.IO à l'adresse de l'API, avec le jeton de session : `io(url, { auth: { token } })`.
-Un refus arrive dans `connect_error` : `session_required`, `session_expired` ou `account_suspended`.
+Un refus arrive dans `connect_error` : `session_required` ou `session_expired`.
+Un compte suspendu se connecte : il doit pouvoir terminer sa course ou sa réservation en cours.
 
 Les messages vont du serveur vers l'application. Toutes les commandes passent par HTTP, avec un `commandId`.
 
