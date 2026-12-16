@@ -1,4 +1,4 @@
-// Démonstration de BF1 et BF2 par de vraies requêtes HTTP. Lancer : npm run demo
+// Démonstration de BF1, BF2 et BF3 par de vraies requêtes HTTP. Lancer : npm run demo
 // Crée ses propres comptes, sa ville et sa ligne fictives dans la base LOCALE.
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
@@ -143,6 +143,42 @@ try {
   l = await crossed(130);
   check('T03', 'Trajet croisé, détour de 130 s : écarté', l.length === 0, found(l));
 
+  title('BF3 - Réservation');
+  const ask = (token, partySize, commandId = randomUUID()) =>
+    call('POST', '/bookings', token, {
+      commandId, rideId: ride.id, partySize, pickup: { lon: LON, lat: 33.98 }, dropoff: { lon: LON, lat: 33.96 },
+    });
+  const act = (token, id, action, commandId = randomUUID()) =>
+    call('POST', `/bookings/${id}/${action}`, token, { commandId });
+  const free = async () => (await call('GET', '/rides/current', driver.token)).body.freeSeats;
+  const tap = randomUUID();
+  const [tap1, tap2] = await Promise.all([ask(client.token, 2, tap), ask(client.token, 2, tap)]);
+  check('BF3-US01', 'Double appui : une seule demande', tap1.body.id && tap1.body.id === tap2.body.id,
+    `${tap1.body.reference} et ${tap2.body.reference}, ${tap1.body.secondsLeft} s pour répondre`);
+  r = await act(driver.token, tap1.body.id, 'accept');
+  n = await free();
+  check('BF3-US02', 'Groupe de 2 accepté : il reste 2 places', n === 2, `${r.body.state}, ${n} places libres`);
+
+  const rivals = [await account('client', 'Omar'), await account('client', 'Lina')];
+  const requests = [];
+  for (const c of rivals) requests.push((await ask(c.token, 2)).body.id);
+  const answers = await Promise.all(requests.map((b) => act(driver.token, b, 'accept')));
+  n = await free();
+  check('T04', 'Deux groupes de 2 pour 2 places : un seul accepté', n === 0 && answers.filter((x) => x.status === 200).length === 1,
+    `${answers.map((x) => x.body.state ?? x.body.message).join(' / ')}, ${n} place libre`);
+  await act(client.token, tap1.body.id, 'cancel');
+  n = await free();
+  check('BF3-US03', 'Annulation de la cliente : 2 places rendues', n === 2, `${n} places libres`);
+  const winner = answers.findIndex((x) => x.status === 200);
+  await act(rivals[winner].token, requests[winner], 'cancel');
+
+  const late = (await ask(client.token, 2)).body;
+  await app.get(DbService).query(`UPDATE bookings SET expires_at = now() - interval '1 second' WHERE id = $1`, [late.id]);
+  r = await act(driver.token, late.id, 'accept');
+  n = await free();
+  check('T05', 'Acceptation après les 30 s : rejetée', r.body.message === 'expired' && n === 4, `${r.status} ${r.body.message}, ${n} places libres`);
+
+  title('BF2 - Suite de la course');
   await move(3, 33.975);
   r = await move(2, 33.99);
   check('T07', 'Position en retard : ignorée', r.body.accepted === false, JSON.stringify(r.body));
