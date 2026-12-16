@@ -1,7 +1,9 @@
-// Démonstration de BF1, BF2 et BF3 par de vraies requêtes HTTP. Lancer : npm run demo
+// Démonstration de BF1 à BF4 par de vraies requêtes HTTP. Lancer : npm run demo
 // Crée ses propres comptes, sa ville et sa ligne fictives dans la base LOCALE.
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as pause } from 'node:timers/promises';
+import { io } from 'socket.io-client';
 
 const dbUrl = process.env.DATABASE_URL ?? 'postgres://taxi:taxi_dev@localhost:5433/taxi';
 if (!['localhost', '127.0.0.1'].includes(new URL(dbUrl).hostname)) {
@@ -178,8 +180,37 @@ try {
   n = await free();
   check('T05', 'Acceptation après les 30 s : rejetée', r.body.message === 'expired' && n === 4, `${r.status} ${r.body.message}, ${n} places libres`);
 
+  title('BF4 - Suivi en direct');
+  const socket = io(base, { auth: { token: client.token }, transports: ['websocket'] });
+  const views = [];
+  socket.on('taxi', (t) => views.push(t));
+  socket.on('sync', (_s, ack) => ack());
+  socket.on('notification', (_n, ack) => ack());
+  await new Promise((resolve) => socket.once('sync', resolve));
+  const followed = (await ask(client.token, 2)).body;
+  await act(driver.token, followed.id, 'accept');
+  await move(3, 33.985);
+  await pause(300);
+  check('BF4-US01', 'La cliente voit le taxi en direct', views.length === 1,
+    views[0] ? `${views[0].lat}, ${views[0].lon}, âge ${views[0].ageSec} s, arrivée dans ${views[0].etaSec} s` : 'rien reçu');
+  const stage = async (action) => {
+    const { body } = await act(driver.token, followed.id, action);
+    const s = (await call('GET', '/rides/current', driver.token)).body;
+    return { state: body.state, seats: `${s.committedSeats}/${s.onboardSeats}/${s.freeSeats}` };
+  };
+  let st = await stage('approach');
+  check('BF4-US02', 'Le chauffeur lance son approche', st.state === 'approaching', st.state);
+  st = await stage('board');
+  check('BF4-US03', 'Montée : engagées/à bord/libres = 0/2/2', st.seats === '0/2/2', `${st.state}, ${st.seats}`);
+  await move(4, 33.979);
+  await pause(300);
+  check('BF4-RG01', 'Le suivi est coupé dès la montée', views.length === 1, `${views.length} position reçue en tout`);
+  st = await stage('drop');
+  check('BF4-US04', 'Dépose : 4 places de nouveau libres', st.seats === '0/0/4', `${st.state}, ${st.seats}`);
+  socket.close();
+
   title('BF2 - Suite de la course');
-  await move(3, 33.975);
+  await move(5, 33.975);
   r = await move(2, 33.99);
   check('T07', 'Position en retard : ignorée', r.body.accepted === false, JSON.stringify(r.body));
   l = await search();
