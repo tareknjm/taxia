@@ -1,0 +1,20 @@
+function positive(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} doit être un nombre positif`);
+  return value;
+}
+
+/** Paramètres pilotes du CDC (§07), modifiables par variable d'environnement. */
+export const config = {
+  /** Distance maximale entre un point et la ligne. */
+  corridorM: positive('CORRIDOR_M', 200),
+  /** Détour additionnel maximal d'un trajet croisé. */
+  maxDetourS: positive('MAX_DETOUR_S', 120),
+  /** Au-delà, la position est périmée et le taxi sort de la recherche. */
+  positionTtlS: positive('POSITION_TTL_S', 20),
+  /** Hypothèses d'estimation, en attendant les temps réels d'OSRM (S11). */
+  avgSpeedKmh: positive('AVG_SPEED_KMH', 25),
+  roadFactor: positive('ROAD_FACTOR', 1.3),
+};
