@@ -8,9 +8,10 @@
     "dev": "tsc -p tsconfig.json && node dist/main.js",
     "start": "node dist/main.js",
     "migrate": "node scripts/migrate.mjs",
-    "demo": "tsc -p tsconfig.json && node scripts/demo.mjs",
+    "demo": "tsc -p tsconfig.json && node --env-file=test/test.env scripts/migrate.mjs && node --env-file=test/test.env scripts/demo.mjs",
+    "seed": "tsc -p tsconfig.json && node scripts/seed.mjs",
     "create-admin": "node scripts/create-admin.mjs",
-    "test": "tsc -p tsconfig.json && node --test \"test/**/*.test.mjs\""
+    "test": "tsc -p tsconfig.json && node --env-file=test/test.env scripts/migrate.mjs && node --env-file=test/test.env --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
