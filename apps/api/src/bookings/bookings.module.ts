@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
 import { ZodPipe } from '../common/zod.pipe';
 import { RidesModule } from '../rides/rides.module';
-import { BookingsService, commandSchema, requestSchema } from './bookings.service';
+import { BookingsService, commandSchema, driverActionSchema, requestSchema } from './bookings.service';
 import { ExpiryService } from './expiry.service';
 
 type CommandBody = z.infer<typeof commandSchema>;
@@ -36,28 +36,6 @@ export class BookingsController {
     return this.bookings.get(user.id, id);
   }
 
-  @Roles('driver')
-  @HttpCode(200)
-  @Post(':id/accept')
-  accept(
-    @CurrentUser() user: AuthUser,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodPipe(commandSchema)) body: CommandBody,
-  ) {
-    return this.bookings.command('accept', user.id, id, body.commandId);
-  }
-
-  @Roles('driver')
-  @HttpCode(200)
-  @Post(':id/refuse')
-  refuse(
-    @CurrentUser() user: AuthUser,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodPipe(commandSchema)) body: CommandBody,
-  ) {
-    return this.bookings.command('refuse', user.id, id, body.commandId);
-  }
-
   @Roles('client')
   @HttpCode(200)
   @Post(':id/cancel')
@@ -68,11 +46,24 @@ export class BookingsController {
   ) {
     return this.bookings.command('cancel', user.id, id, body.commandId);
   }
+
+  @Roles('driver')
+  @HttpCode(200)
+  @Post(':id/:action')
+  drive(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('action', new ZodPipe(driverActionSchema)) action: z.infer<typeof driverActionSchema>,
+    @Body(new ZodPipe(commandSchema)) body: CommandBody,
+  ) {
+    return this.bookings.command(action, user.id, id, body.commandId);
+  }
 }
 
 @Module({
   imports: [RidesModule],
   controllers: [BookingsController],
   providers: [BookingsService, ExpiryService],
+  exports: [BookingsService],
 })
 export class BookingsModule {}

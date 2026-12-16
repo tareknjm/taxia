@@ -15,11 +15,12 @@ export const requestSchema = z.object({
   partySize: z.number().int().min(1).max(6),
 });
 export const commandSchema = z.object({ commandId: z.string().uuid() });
-export type BookingCommand = 'accept' | 'refuse' | 'cancel';
+export const driverActionSchema = z.enum(['accept', 'refuse', 'approach', 'board', 'drop']);
+export type BookingCommand = z.infer<typeof driverActionSchema> | 'cancel';
 
 // Une demande échue se lit « expired » même si le balayage n'est pas encore passé.
 const SELECT = `
-  SELECT b.id, b.reference, b.ride_id AS "rideId", b.party_size AS "partySize",
+  SELECT b.id, b.reference, b.ride_id AS "rideId", b.party_size AS "partySize", b.version,
          CASE WHEN b.state = 'pending' AND b.expires_at <= now() THEN 'expired' ELSE b.state END AS state,
          b.refusal_reason AS "refusalReason", b.expires_at AS "expiresAt",
          CASE WHEN b.state = 'pending'
@@ -97,7 +98,7 @@ export class BookingsService {
     }
   }
 
-  /** Décision du chauffeur ou annulation du client ; le résultat d'un rejeu est identique. */
+  /** Décision ou étape du chauffeur, ou annulation du client ; le résultat d'un rejeu est identique. */
   async command(kind: BookingCommand, actorId: string, bookingId: string, commandId: string) {
     let result: { ok: boolean; state?: string; reason?: string };
     try {
