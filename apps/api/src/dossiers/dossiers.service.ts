@@ -57,6 +57,11 @@ export class DossiersService {
   /** Crée ou corrige le dossier. Toute correction repasse en brouillon, donc par une nouvelle validation. */
   async save(driverId: string, input: z.infer<typeof dossierSchema>) {
     await this.db.tx(async (c) => {
+      // Le verrou exclut une ouverture de course simultanée, qui exige un dossier approuvé.
+      await c.query('SELECT 1 FROM driver_dossiers WHERE driver_id = $1 FOR UPDATE', [driverId]);
+      const open = await c.query(`SELECT 1 FROM rides WHERE driver_id = $1 AND state = 'open'`, [driverId]);
+      if (open.rowCount) throw new ConflictException('ride_open');
+
       // Un véhicule peut être partagé par plusieurs chauffeurs : on rattache l'existant sans le modifier.
       await c.query(
         'INSERT INTO vehicles (plate, model, max_seats) VALUES ($1,$2,$3) ON CONFLICT (plate) DO NOTHING',
