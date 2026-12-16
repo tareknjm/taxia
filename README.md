@@ -4,6 +4,7 @@ Plateforme de réservation et de gestion des places partagées en grand taxi (PF
 Applications client et chauffeur (Flutter), API (NestJS), base PostgreSQL + PostGIS, back-office, simulateur et prévision.
 
 - Stack : [docs/STACK.md](docs/STACK.md)
+- Contrat temps réel : [docs/TEMPS_REEL.md](docs/TEMPS_REEL.md)
 - Planning (14 semaines) : [docs/PLANNING.md](docs/PLANNING.md)
 
 ## Démarrage rapide
@@ -29,7 +30,7 @@ En production, la variable `JWT_SECRET` est obligatoire.
 
 L'API écoute sur `http://localhost:3000`, `GET /health` vérifie la base.
 
-Voir BF1, BF2 et BF3 en action, chaque réponse à côté de l'exigence du cahier des charges : `npm run demo` (dans `apps/api`).
+Voir BF1 à BF4 en action, chaque réponse à côté de l'exigence du cahier des charges : `npm run demo` (dans `apps/api`).
 
 ## Structure
 
