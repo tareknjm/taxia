@@ -9,6 +9,7 @@ const { JwtService } = require('@nestjs/jwt');
 const { FastifyAdapter } = require('@nestjs/platform-fastify');
 const { AppModule } = require('../dist/app.module.js');
 const { DbService } = require('../dist/db.service.js');
+const { PushProvider } = require('../dist/realtime/push.service.js');
 
 export const uid = () => randomUUID().slice(0, 8);
 
@@ -39,5 +40,11 @@ export async function startApi() {
     return { ...credentials, id: r.body.user.id, token: r.body.token };
   };
 
-  return { req, account, db, jwt: app.get(JwtService, { strict: false }), close: () => app.close() };
+  /** Ouvre un vrai port, pour les WebSockets. */
+  const listen = async () => {
+    await app.listen(0, '127.0.0.1');
+    return app.getUrl();
+  };
+
+  return { req, account, db, listen, push: app.get(PushProvider, { strict: false }), jwt: app.get(JwtService, { strict: false }), close: () => app.close() };
 }
