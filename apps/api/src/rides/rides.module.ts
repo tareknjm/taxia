@@ -51,5 +51,5 @@ export class RidesController {
   }
 }
 
-@Module({ controllers: [RidesController], providers: [RidesService, SearchService] })
+@Module({ controllers: [RidesController], providers: [RidesService, SearchService], exports: [SearchService] })
 export class RidesModule {}

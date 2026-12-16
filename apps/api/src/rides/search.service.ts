@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import { pointSchema } from '../common/geo';
 import { config } from '../config';
@@ -23,7 +24,17 @@ export class SearchService {
    * La position est arrondie (environ 100 m) : la position exacte est réservée au groupe accepté (BF4-RG01).
    */
   async search(q: z.infer<typeof searchSchema>) {
-    const { rows } = await this.db.query(
+    const rows = await this.match(q, { cityId: q.cityId });
+    return rows.map(({ pickupProgress: _pickup, dropoffProgress: _dropoff, ...taxi }) => taxi);
+  }
+
+  /** Mémes filtres pour la recherche (une ville) et pour la demande (une course précise). */
+  async match(
+    q: Omit<z.infer<typeof searchSchema>, 'cityId'>,
+    scope: { cityId: number } | { rideId: string },
+    client: Pick<PoolClient, 'query'> = this.db.pool,
+  ) {
+    const { rows } = await client.query(
       `WITH p AS (
          SELECT ST_SetSRID(ST_MakePoint($2, $3), 4326) AS pickup,
                 ST_SetSRID(ST_MakePoint($4, $5), 4326) AS dropoff,
@@ -41,7 +52,8 @@ export class SearchService {
          JOIN users u ON u.id = r.driver_id AND u.state = 'active'
          JOIN vehicles v ON v.id = r.vehicle_id
          CROSS JOIN p
-         WHERE r.state = 'open' AND NOT r.is_simulated AND l.city_id = $1
+         WHERE r.state = 'open' AND NOT r.is_simulated
+           AND ($1::int IS NULL OR l.city_id = $1) AND ($12::uuid IS NULL OR r.id = $12)
            AND r.capacity_offered - r.committed_seats - r.onboard_seats >= $6
            AND r.last_position_at > now() - make_interval(secs => $8::float8)
            AND ST_DWithin(l.geom::geography, p.pickup::geography, $7::float8)
@@ -53,6 +65,7 @@ export class SearchService {
          WHERE pickup_progress > last_progress AND dropoff_progress > pickup_progress
        )
        SELECT t.id AS "rideId", t.line_id AS "lineId", t.label, t.direction,
+              t.pickup_progress AS "pickupProgress", t.dropoff_progress AS "dropoffProgress",
               t.display_name AS "driverName", t.model AS "vehicleModel", t.free_seats AS "freeSeats",
               CASE WHEN t.detour_s = 0 THEN 'direct' ELSE 'crossed' END AS kind,
               round(t.eta_s)::int AS "etaSec", round(t.detour_s)::int AS "detourSec",
@@ -67,8 +80,9 @@ export class SearchService {
        ORDER BY t.eta_s + t.detour_s, rv.rating DESC NULLS LAST, t.id
        LIMIT 20`,
       [
-        q.cityId, q.pickup.lon, q.pickup.lat, q.dropoff.lon, q.dropoff.lat, q.partySize,
+        'cityId' in scope ? scope.cityId : null, q.pickup.lon, q.pickup.lat, q.dropoff.lon, q.dropoff.lat, q.partySize,
         config.corridorM, config.positionTtlS, config.avgSpeedKmh, config.roadFactor, config.maxDetourS,
+        'rideId' in scope ? scope.rideId : null,
       ],
     );
     return rows;
