@@ -1,9 +1,20 @@
-import { Body, Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  Module,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { z } from 'zod';
-import { AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
+import { AllowSuspended, AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
 import { ZodPipe } from '../common/zod.pipe';
 import { RidesModule } from '../rides/rides.module';
-import { BookingsService, commandSchema, driverActionSchema, requestSchema } from './bookings.service';
+import { BookingsService, commandSchema, driverActionSchema, historySchema, requestSchema } from './bookings.service';
 import { ExpiryService } from './expiry.service';
 
 type CommandBody = z.infer<typeof commandSchema>;
@@ -19,24 +30,35 @@ export class BookingsController {
   }
 
   @Roles('client')
+  @AllowSuspended()
+  @Get()
+  history(@CurrentUser() user: AuthUser, @Query(new ZodPipe(historySchema)) page: z.infer<typeof historySchema>) {
+    return this.bookings.history(user.id, page);
+  }
+
+  @Roles('client')
+  @AllowSuspended()
   @Get('current')
   current(@CurrentUser() user: AuthUser) {
     return this.bookings.current(user.id);
   }
 
   @Roles('driver')
+  @AllowSuspended()
   @Get('incoming')
   incoming(@CurrentUser() user: AuthUser) {
     return this.bookings.forDriver(user.id);
   }
 
   @Roles('client', 'driver')
+  @AllowSuspended()
   @Get(':id')
   get(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.bookings.get(user.id, id);
   }
 
   @Roles('client')
+  @AllowSuspended()
   @HttpCode(200)
   @Post(':id/cancel')
   cancel(
@@ -48,6 +70,7 @@ export class BookingsController {
   }
 
   @Roles('driver')
+  @AllowSuspended()
   @HttpCode(200)
   @Post(':id/:action')
   drive(
@@ -56,6 +79,8 @@ export class BookingsController {
     @Param('action', new ZodPipe(driverActionSchema)) action: z.infer<typeof driverActionSchema>,
     @Body(new ZodPipe(commandSchema)) body: CommandBody,
   ) {
+    // Suspendu, il mêne à terme les groupes déjà acceptés mais n'en prend pas de nouveau.
+    if (action === 'accept' && user.state !== 'active') throw new ForbiddenException('account_suspended');
     return this.bookings.command(action, user.id, id, body.commandId);
   }
 }

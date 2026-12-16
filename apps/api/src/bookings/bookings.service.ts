@@ -15,6 +15,10 @@ export const requestSchema = z.object({
   partySize: z.number().int().min(1).max(6),
 });
 export const commandSchema = z.object({ commandId: z.string().uuid() });
+export const historySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  before: z.string().uuid().optional(),
+});
 export const driverActionSchema = z.enum(['accept', 'refuse', 'approach', 'board', 'drop']);
 export type BookingCommand = z.infer<typeof driverActionSchema> | 'cancel';
 
@@ -28,6 +32,7 @@ const SELECT = `
          json_build_object('lon', ST_X(b.pickup), 'lat', ST_Y(b.pickup)) AS pickup,
          json_build_object('lon', ST_X(b.dropoff), 'lat', ST_Y(b.dropoff)) AS dropoff,
          l.label, l.direction, d.display_name AS "driverName", c.display_name AS "clientName",
+         EXISTS (SELECT 1 FROM reviews v WHERE v.booking_id = b.id) AS reviewed,
          b.created_at AS "createdAt"
   FROM bookings b
   JOIN rides r ON r.id = b.ride_id
@@ -130,6 +135,19 @@ export class BookingsService {
     const { rows } = await this.db.query(`${SELECT} WHERE b.client_id = $1 AND ${ACTIVE}`, [clientId]);
     if (!rows[0]) throw new NotFoundException('no_active_booking');
     return rows[0];
+  }
+
+  /** BF5-US01 : de la plus récente à la plus ancienne ; `next` se passe dans `before`. */
+  async history(clientId: string, { limit, before }: z.infer<typeof historySchema>) {
+    const { rows } = await this.db.query(
+      `${SELECT} WHERE b.client_id = $1
+         AND ($2::uuid IS NULL OR (b.created_at, b.id) <
+              (SELECT x.created_at, x.id FROM bookings x WHERE x.id = $2 AND x.client_id = $1))
+       ORDER BY b.created_at DESC, b.id DESC LIMIT $3`,
+      [clientId, before ?? null, limit + 1],
+    );
+    const items = rows.slice(0, limit);
+    return { items, next: rows.length > limit ? items[items.length - 1].id : null };
   }
 
   /** Demandes en attente et groupes engagés de la course ouverte, dans l'ordre des points de montée. */
