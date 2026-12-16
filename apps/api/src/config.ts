@@ -14,6 +14,8 @@ export const config = {
   maxDetourS: positive('MAX_DETOUR_S', 120),
   /** Au-delà, la position est périmée et le taxi sort de la recherche. */
   positionTtlS: positive('POSITION_TTL_S', 20),
+  /** Temps laissé au chauffeur pour répondre. */
+  responseTtlS: positive('RESPONSE_TTL_S', 30),
   /** Hypothèses d'estimation, en attendant les temps réels d'OSRM (S11). */
   avgSpeedKmh: positive('AVG_SPEED_KMH', 25),
   roadFactor: positive('ROAD_FACTOR', 1.3),
