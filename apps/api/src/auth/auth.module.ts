@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { SessionService } from './session.service';
 
 function jwtSecret(): string {
   const secret = process.env.JWT_SECRET;
@@ -20,6 +21,7 @@ function jwtSecret(): string {
   ],
   controllers: [AuthController],
   // Guard global : une nouvelle route est protégée par défaut.
-  providers: [AuthService, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AuthService, SessionService, { provide: APP_GUARD, useClass: AuthGuard }],
+  exports: [SessionService],
 })
 export class AuthModule {}
