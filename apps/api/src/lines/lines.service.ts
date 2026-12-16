@@ -6,13 +6,11 @@ import {
 } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { z } from 'zod';
+import { latSchema, lonSchema } from '../common/geo';
 import { audit, DbService, isUniqueViolation } from '../db.service';
 
 /** Un arrêt plus éloigné du tracé que cette distance est une erreur de saisie. */
 const MAX_STOP_DISTANCE_M = 200;
-
-const lon = z.number().min(-180).max(180);
-const lat = z.number().min(-90).max(90);
 
 export const citySchema = z.object({ name: z.string().trim().min(2).max(80) });
 export const lineSchema = z.object({
@@ -20,8 +18,8 @@ export const lineSchema = z.object({
   label: z.string().trim().min(1).max(80),
   direction: z.string().trim().min(3).max(120),
   /** Tracé GeoJSON : [longitude, latitude], dans le sens de circulation. */
-  coordinates: z.array(z.tuple([lon, lat])).min(2).max(5000),
-  stops: z.array(z.object({ name: z.string().trim().min(1).max(80), lon, lat })).min(2).max(100),
+  coordinates: z.array(z.tuple([lonSchema, latSchema])).min(2).max(5000),
+  stops: z.array(z.object({ name: z.string().trim().min(1).max(80), lon: lonSchema, lat: latSchema })).min(2).max(100),
 });
 export const reverseSchema = z.object({ direction: z.string().trim().min(3).max(120) });
 type LineInput = z.infer<typeof lineSchema>;
@@ -138,7 +136,7 @@ export class LinesService {
     let previous = -1;
     for (const [i, stop] of stops.entries()) {
       const { rows } = await c.query(
-        `SELECT ST_LineLocatePoint(l.geom, p.pt) AS progress,
+        `SELECT fn_line_progress(l.geom, p.pt) AS progress,
                 ST_Distance(l.geom::geography, p.pt::geography) AS distance
          FROM lines l, (SELECT ST_SetSRID(ST_MakePoint($2, $3), 4326) AS pt) p WHERE l.id = $1`,
         [lineId, stop.lon, stop.lat],
