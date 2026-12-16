@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prototype/client_screens.dart';
+import 'package:prototype/main.dart';
 import 'package:prototype/driver_screens.dart';
 import 'package:prototype/proto.dart';
 import 'package:taxi_ui/taxi_ui.dart';
@@ -77,5 +78,34 @@ void main() {
       }
       await t.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('la navigation change vraiment l\'écran du téléphone', (t) async {
+    t.view.physicalSize = const Size(1400 * 2, 900 * 2);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const PrototypeApp());
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Votre place, sur la ligne'), findsOneWidget);
+
+    // Un toucher dans le téléphone fait avancer le parcours.
+    await t.tap(find.text('Votre place, sur la ligne'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Choisissez votre langue\nاختر لغتك'), findsOneWidget);
+
+    await t.tap(find.text('Accueil').first);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Choisir l\'arrivée'), findsWidgets);
+    expect(find.text('Votre place, sur la ligne'), findsNothing);
+
+    await t.tap(find.text('Taxis proposés').first);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Demander ma place'), findsWidgets);
+
+    // Un événement simulé et la langue changent aussi l'écran.
+    await t.tap(find.text('عربي'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('اطلب مقعدي'), findsWidgets);
+    await t.pumpWidget(const SizedBox());
   });
 }
