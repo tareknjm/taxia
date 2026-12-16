@@ -45,3 +45,35 @@ Les tracés sont des esquisses. Le logotype final (latin et arabe) sera redessin
 | Nuit | `#0E2A47` | Sérieux et rassurant ; ni le noir d'Uber, ni le vert d'inDrive |
 | Safran | `#FFB400` | L'arrêt, le passager, l'action : un seul point d'accent par écran |
 | Sable | `#F6F3EC` | Fond clair chaud, moins froid que le blanc pur |
+
+## Décision : piste A, « la ligne »
+
+Le symbole retenu est la lettre arabe « ب » lue comme une ligne avec un arrêt. Le nom **Blasa** est le nom de travail ; il devient définitif après la vérification OMPIC.
+
+### Fichiers
+
+Tout est dans `docs/brand/logo/`. Pour les régénérer : `python docs/brand/generer-logo.py`.
+
+| Fichier | Usage |
+|---|---|
+| `symbole.svg`, `symbole-blanc.svg`, `symbole-mono.svg`, `symbole-mono-blanc.svg` | Symbole seul, en couleur, sur fond sombre, en une couleur |
+| `logo.svg`, `logo-blanc.svg`, `logo-mono.svg`, `logo-mono-blanc.svg` | Symbole + logotype « blasa » |
+| `icone-fond.svg`, `icone-premier-plan.svg`, `icone-monochrome.svg` | Icône Android adaptative (108 sur 108, zone sûre de 66) |
+| `icone.svg` | Icône carrée pour la fiche Google Play |
+
+La planche [identite.html](brand/identite.html) montre le kit avec ses règles : variantes, zone de protection, taille minimale, couleurs, interdits.
+
+### Règles retenues
+
+- Un seul trait de 8 unités pour le symbole et pour les lettres, un seul point d'accent.
+- Le point du symbole repose sur la ligne de base des lettres.
+- Taille minimale : symbole 16 px, logo 80 px de large.
+- Safran `#FFB400` : jamais pour du texte sur fond clair (contraste 1,6:1). Il sert au point, à l'action principale et aux états actifs.
+- Nuit `#0E2A47` sur sable `#F6F3EC` : 13,2:1. Blanc sur nuit : 14,6:1. Safran sur nuit : 8,2:1.
+
+### Reste à faire
+
+- **Logotype arabe** : « بلاصة » n'est pas encore dessiné. Il faut le tracer sur le même principe (trait de 8, extrémités rondes), idéalement avec un typographe arabe, ou partir d'une police libre (IBM Plex Sans Arabic ou Noto Sans Arabic, licence OFL) convertie en tracés. Cette police servira aussi dans l'application.
+- **Police latine de l'interface** : à choisir en phase 3 ; elle doit s'accorder avec le trait monoligne et arrondi du logotype.
+- **Intégration** : icône Android et favicon des deux apps, écran de lancement (phase 6, avec `flutter_launcher_icons`).
+- **Si le nom change** : le symbole reste valable, seul le logotype latin est à redessiner.
