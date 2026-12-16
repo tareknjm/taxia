@@ -110,7 +110,7 @@ export class RidesService {
          INSERT INTO ride_positions (ride_id, seq, geom, measured_at)
          SELECT moved.id, $5, m.pt, m.at FROM moved, m
        )
-       SELECT last_progress AS progress FROM moved`,
+       SELECT last_progress AS progress, pg_notify('ride_position', id::text) FROM moved`,
       [rideId, driverId, p.lon, p.lat, p.seq, p.measuredAt],
     );
     if (rows[0]) return { accepted: true, progress: rows[0].progress };
