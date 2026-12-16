@@ -134,7 +134,7 @@ class _Shell extends StatelessWidget {
         backgroundColor: c.raised,
         body: SafeArea(
           child: Stack(children: [
-            Padding(padding: const EdgeInsets.all(12), child: PhoneFrame(child: Builder(builder: current.build))),
+            Padding(padding: const EdgeInsets.all(12), child: PhoneFrame(id: current.id, child: Builder(builder: current.build))),
             PositionedDirectional(top: 0, start: 0, width: 96, height: 48, child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: app.cornerTap)),
             if (app.facilitator) Center(child: _FacilitatorPanel(app: app, current: current)),
           ]),
@@ -212,7 +212,10 @@ class _TopBar extends StatelessWidget {
 
 /// Un téléphone de 390 × 844 qui se réduit pour tenir dans l'espace.
 class PhoneFrame extends StatelessWidget {
-  const PhoneFrame({super.key, required this.child, this.radius = 36});
+  const PhoneFrame({super.key, required this.id, required this.child, this.radius = 36});
+
+  /// L'écran affiché : quand il change (ou la langue, ou le thème), le téléphone est reconstruit.
+  final String id;
   final Widget child;
   final double radius;
 
@@ -228,6 +231,7 @@ class PhoneFrame extends StatelessWidget {
             child: MediaQuery(
               data: MediaQuery.of(context).copyWith(size: const Size(390, 844), padding: const EdgeInsets.only(top: 20, bottom: 12)),
               child: Navigator(
+                key: ValueKey('$id|${Proto.of(context).arabic}|${Proto.of(context).dark}'),
                 onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => child),
               ),
             ),
@@ -247,7 +251,7 @@ class _Stage extends StatelessWidget {
     final list = app.driver ? driverScreens : clientScreens;
     final phone = Padding(
       padding: const EdgeInsets.all(12),
-      child: PhoneFrame(child: Builder(builder: (context) => current.build(context))),
+      child: PhoneFrame(id: current.id, child: Builder(builder: (context) => current.build(context))),
     );
     final side = _SidePanel(app: app, current: current, list: list);
     if (!wide) {
@@ -389,7 +393,7 @@ class _Tile extends StatelessWidget {
         SizedBox(
           width: 260,
           height: 260 * 860 / 406,
-          child: PhoneFrame(radius: 36, child: Builder(builder: (context) => s.build(context))),
+          child: PhoneFrame(id: s.id, radius: 36, child: Builder(builder: (context) => s.build(context))),
         ),
         TextButton(
           onPressed: () => app.open(s.id),
