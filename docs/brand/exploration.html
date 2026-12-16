@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blasa : pistes de logo</title>
+<style>
+  :root { --nuit:#0E2A47; --safran:#FFB400; --sable:#F6F3EC; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:clamp(16px,4vw,32px); background:var(--sable); color:var(--nuit); font:16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  h1 { margin:0 0 4px; font-size:28px; }
+  .lead { margin:0 0 28px; color:#4a5b6e; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); gap:24px; }
+  .card { background:#fff; border-radius:20px; padding:24px; box-shadow:0 1px 3px rgba(14,42,71,.12); }
+  .card h2 { margin:0 0 2px; font-size:20px; }
+  .card p { margin:0 0 16px; color:#4a5b6e; font-size:14px; }
+  .row { display:flex; gap:12px; margin-bottom:12px; }
+  .tile { flex:1; border-radius:14px; display:flex; align-items:center; justify-content:center; min-height:140px; }
+  .light { background:var(--sable); color:var(--nuit); }
+  .dark { background:var(--nuit); color:#fff; }
+  .tile svg { width:96px; height:96px; flex:none; }
+  .sizes { display:flex; align-items:flex-end; gap:20px; padding:16px; border-radius:14px; background:var(--sable); margin-bottom:12px; }
+  .sizes small { display:block; text-align:center; font-size:11px; color:#4a5b6e; margin-top:4px; }
+  .icon { width:72px; height:72px; border-radius:18px; background:var(--nuit); display:flex; align-items:center; justify-content:center; }
+  .icon svg { width:46px; height:46px; color:#fff; }
+  .lockup { display:flex; align-items:center; gap:14px; padding:16px; border-radius:14px; background:var(--sable); }
+  .lockup svg { width:44px; height:44px; flex:none; }
+  .word { font-size:34px; font-weight:800; letter-spacing:-1px; line-height:1; }
+  .ar { font-size:30px; font-weight:700; margin-inline-start:auto; font-family:"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif; line-height:1; }
+  .sym { color:var(--nuit); --accent:var(--safran); }
+  .dark .sym, .icon .sym { color:#fff; }
+</style>
+</head>
+<body>
+<h1>Blasa <span style="font-weight:400;color:#4a5b6e">· بلاصة</span></h1>
+<p class="lead">Trois pistes de symbole. Esquisses : le logotype final sera redessiné.</p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- A : la lettre ب, un fond de ligne et son arrêt -->
+  <symbol id="a" viewBox="0 0 64 64">
+    <path d="M10 20 C10 38 20 42 32 42 C44 42 54 38 54 20" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="32" cy="55" r="6" fill="var(--accent)"/>
+  </symbol>
+  <!-- B : trois arrêts sur une diagonale, le dernier est le but -->
+  <symbol id="b" viewBox="0 0 64 64">
+    <path d="M12 52 L52 12" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="12" cy="52" r="7" fill="#fff" stroke="currentColor" stroke-width="5"/>
+    <circle cx="32" cy="32" r="7" fill="#fff" stroke="currentColor" stroke-width="5"/>
+    <circle cx="52" cy="12" r="9" fill="var(--accent)"/>
+  </symbol>
+  <!-- C : un siège vu de profil et un passager -->
+  <symbol id="c" viewBox="0 0 64 64">
+    <path d="M26 8 a8 8 0 0 1 8 8 V38 H46 a8 8 0 0 1 8 8 v2 a8 8 0 0 1 -8 8 H26 a8 8 0 0 1 -8 -8 V16 a8 8 0 0 1 8 -8 Z" fill="currentColor"/>
+    <circle cx="46" cy="20" r="6" fill="var(--accent)"/>
+  </symbol>
+</svg>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  const options = [
+    { id:'a', title:'A · Ligne', text:'La lettre « ب » est aussi une ligne avec un arrêt. Un seul signe pour le nom et pour le produit.' },
+    { id:'b', title:'B · Arrêts', text:'Trois arrêts sur une diagonale : la forme réelle de la ligne Agdal → Hay Riad.' },
+    { id:'c', title:'C · Siège', text:'Un siège de profil et un passager. Le plus littéral, le plus lisible en petit.' },
+  ];
+  const use = (id) => `<svg class="sym" aria-hidden="true"><use href="#${id}"/></svg>`;
+  document.getElementById('grid').innerHTML = options.map((o) => `
+    <section class="card">
+      <h2>${o.title}</h2><p>${o.text}</p>
+      <div class="row"><div class="tile light">${use(o.id)}</div><div class="tile dark">${use(o.id)}</div></div>
+      <div class="sizes">
+        <div><div class="icon">${use(o.id)}</div><small>icône</small></div>
+        <div><svg class="sym" style="width:48px;height:48px"><use href="#${o.id}"/></svg><small>48 px</small></div>
+        <div><svg class="sym" style="width:24px;height:24px"><use href="#${o.id}"/></svg><small>24 px</small></div>
+        <div><svg class="sym" style="width:16px;height:16px"><use href="#${o.id}"/></svg><small>16 px</small></div>
+      </div>
+      <div class="lockup">${use(o.id)}<span class="word">blasa</span><span class="ar" dir="rtl">بلاصة</span></div>
+    </section>`).join('');
+</script>
+</body>
+</html>
