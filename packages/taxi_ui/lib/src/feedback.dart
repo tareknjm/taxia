@@ -10,10 +10,10 @@ enum BlasaTone { neutral, info, success, warning, danger }
 
 (Color fg, Color bg, IconData icon) _tone(BlasaColors c, BlasaTone tone) => switch (tone) {
       BlasaTone.neutral => (c.muted, c.raised, Icons.circle),
-      BlasaTone.info => (c.info, c.infoBg, Icons.info_outline_rounded),
-      BlasaTone.success => (c.success, c.successBg, Icons.check_circle_outline_rounded),
-      BlasaTone.warning => (c.warning, c.warningBg, Icons.warning_amber_rounded),
-      BlasaTone.danger => (c.danger, c.dangerBg, Icons.error_outline_rounded),
+      BlasaTone.info => (c.violet, c.violetSoft, Icons.info_outline_rounded),
+      BlasaTone.success => (c.successInk, c.successBg, Icons.check_circle_outline_rounded),
+      BlasaTone.warning => (c.warning, c.accentSoft, Icons.warning_amber_rounded),
+      BlasaTone.danger => (c.dangerInk, c.dangerBg, Icons.error_outline_rounded),
     };
 
 /// Message d'état en haut d'un écran : hors ligne, compte suspendu, taxi qui ne répond plus.
@@ -43,7 +43,7 @@ class StatusBanner extends StatelessWidget {
       container: true,
       child: Container(
         padding: const EdgeInsets.all(BlasaSpace.m),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(BlasaRadii.m)),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(BlasaRadii.l)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: BlasaSpace.m, children: [
           Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon ?? defaultIcon, color: fg)),
           // L'action passe sous le message : la ligne reste lisible quand le texte est agrandi.
@@ -172,6 +172,7 @@ class CountdownRing extends StatelessWidget {
     this.size = 88,
     this.color,
     this.trackColor,
+    this.secondsWord,
   });
 
   final int secondsLeft, totalSeconds;
@@ -179,10 +180,14 @@ class CountdownRing extends StatelessWidget {
   final double size;
   final Color? color, trackColor;
 
+  /// « secondes » : affiché sous le chiffre seulement si l'anneau fait au moins 120.
+  final String? secondsWord;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final progress = (secondsLeft / totalSeconds).clamp(0.0, 1.0);
+    final theme = Theme.of(context).textTheme;
     return Semantics(
       label: semanticLabel,
       child: ExcludeSemantics(
@@ -193,8 +198,14 @@ class CountdownRing extends StatelessWidget {
             duration: BlasaMotion.of(context, const Duration(seconds: 1)),
             curve: Curves.linear,
             builder: (context, value, _) => CustomPaint(
-              painter: _RingPainter(value, color ?? c.text, trackColor ?? c.border),
-              child: Center(child: Text('$secondsLeft', style: Theme.of(context).textTheme.headlineSmall)),
+              painter: _RingPainter(value, color ?? c.accent, trackColor ?? c.raised),
+              child: Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  // Le chiffre grandit avec l'anneau, pas avec la taille de texte du téléphone : il doit rester dans le cercle.
+                  Text('$secondsLeft', textScaler: TextScaler.noScaling, style: theme.headlineSmall?.copyWith(fontSize: size * 0.3, height: 1)),
+                  if (size >= 120 && secondsWord != null) Text(secondsWord!, style: theme.bodySmall),
+                ]),
+              ),
             ),
           ),
         ),

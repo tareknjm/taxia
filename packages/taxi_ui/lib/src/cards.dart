@@ -67,7 +67,7 @@ class RatingBadge extends StatelessWidget {
     if (rating == null) return StateChip(newLabel);
     final value = rating!.toStringAsFixed(1).replaceAll('.', ',');
     return Row(mainAxisSize: MainAxisSize.min, spacing: BlasaSpace.xs, children: [
-      Icon(Icons.star_rounded, size: 20, color: c.warning),
+      Icon(Icons.star_rounded, size: 20, color: c.accent),
       Text(value, style: text.labelMedium),
       Text('($count)', style: text.bodySmall),
     ]);
@@ -94,12 +94,11 @@ class TripRoute extends StatelessWidget {
               decoration: BoxDecoration(
                   shape: BoxShape.circle, color: c.surface, border: Border.all(color: c.text, width: 3)),
             ),
-            Expanded(child: Container(width: 3, color: c.text)),
+            Expanded(child: Container(width: 3, margin: const EdgeInsets.symmetric(vertical: 3), color: c.border)),
             Container(
               width: 14,
               height: 14,
-              decoration:
-                  BoxDecoration(shape: BoxShape.circle, color: c.accent, border: Border.all(color: c.text, width: 2)),
+              decoration: BoxDecoration(color: c.violet, borderRadius: BorderRadius.circular(3)),
             ),
           ]),
         ),
@@ -162,7 +161,7 @@ class TaxiOptionCard extends StatelessWidget {
           StateChip(kindText, tone: direct ? BlasaTone.success : BlasaTone.info),
           StateChip(seatsText),
         ]),
-        BlasaButton(requestLabel, compact: true, onPressed: onRequest),
+        BlasaButton(requestLabel, onPressed: onRequest),
       ]),
     );
   }
@@ -179,9 +178,8 @@ class BlasaSheet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(BlasaRadii.xl)),
-        border: Border(top: BorderSide(color: c.border)),
-        boxShadow: const [BoxShadow(color: Color(0x1F0E2A47), blurRadius: 24, offset: Offset(0, -6))],
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(BlasaRadii.sheet)),
+        boxShadow: const [BoxShadow(color: Color(0x240D0E18), blurRadius: 32, offset: Offset(0, -12))],
       ),
       child: SafeArea(
         top: false,
@@ -190,8 +188,8 @@ class BlasaSheet extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Center(
               child: Container(
-                width: 40,
-                height: 4,
+                width: 44,
+                height: 5,
                 margin: const EdgeInsets.only(bottom: BlasaSpace.m),
                 decoration: BoxDecoration(color: c.border, borderRadius: BorderRadius.circular(BlasaRadii.pill)),
               ),

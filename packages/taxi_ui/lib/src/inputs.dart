@@ -75,13 +75,13 @@ class BlasaField extends StatelessWidget {
             disabledBorder: border(c.border),
             // Le contour épais et sombre du focus se voit même en plein soleil.
             focusedBorder: border(c.text, 2),
-            errorBorder: border(c.danger, 2),
-            focusedErrorBorder: border(c.danger, 2),
+            errorBorder: border(c.dangerInk, 2),
+            focusedErrorBorder: border(c.dangerInk, 2),
             error: error == null
                 ? null
                 : Row(spacing: BlasaSpace.xs, children: [
-                    Icon(Icons.error_outline, size: 18, color: c.danger),
-                    Expanded(child: Text(error!, style: text.bodyMedium?.copyWith(color: c.danger))),
+                    Icon(Icons.error_outline, size: 18, color: c.dangerInk),
+                    Expanded(child: Text(error!, style: text.bodyMedium?.copyWith(color: c.dangerInk))),
                   ]),
           ),
         ),
@@ -192,7 +192,7 @@ class RatingStars extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: BlasaTouch.min, minHeight: BlasaTouch.min),
           iconSize: 36,
           onPressed: () => onChanged(n),
-          icon: Icon(n <= value ? Icons.star_rounded : Icons.star_outline_rounded, color: c.warning),
+          icon: Icon(n <= value ? Icons.star_rounded : Icons.star_outline_rounded, color: n <= value ? c.accent : c.muted),
         ),
     ]);
   }
