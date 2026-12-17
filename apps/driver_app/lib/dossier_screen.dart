@@ -55,10 +55,12 @@ class _DossierScreenState extends State<DossierScreen> {
     if (dossier?.state == 'submitted') {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
-            Text('Dossier en cours d’examen', style: text.headlineSmall, textAlign: TextAlign.center),
-            const Text('Vous pourrez partir dès qu’un administrateur l’aura approuvé.', textAlign: TextAlign.center),
+          padding: const EdgeInsets.all(blasaEdge + 4),
+          child: Column(mainAxisSize: MainAxisSize.min, spacing: 24, children: [
+            const OutcomeView(
+                icon: Icons.hourglass_top_rounded,
+                title: 'On vérifie tes documents',
+                message: 'Tu pourras rouler dès qu’un administrateur aura approuvé ton dossier.'),
             ActionButton('Vérifier la décision', onPressed: widget.driver.reloadDossier),
           ]),
         ),
@@ -66,22 +68,17 @@ class _DossierScreenState extends State<DossierScreen> {
     }
     return Form(
       key: _form,
-      child: ListView(padding: const EdgeInsets.all(24), children: [
+      child: ListView(padding: const EdgeInsets.all(blasaEdge), children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-          Text('Votre dossier', style: text.headlineSmall),
+          Text('Ton dossier', style: text.displayMedium),
           if (dossier?.state == 'rejected')
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                  border: Border.all(color: TaxiColors.red, width: 2), borderRadius: BorderRadius.circular(10)),
-              child: Text('Dossier refusé : ${dossier!.reason}\nCorrigez-le, puis envoyez-le de nouveau.'),
-            ),
+            StatusBanner('Dossier refusé : ${dossier!.reason}. Corrige-le, puis renvoie-le.', tone: BlasaTone.danger, icon: Icons.error_outline_rounded),
           _field(_license, 'Numéro d’agrément'),
           _field(_plate, 'Immatriculation'),
           _field(_model, 'Modèle du véhicule', min: 2),
           SeatPicker(label: 'Places passagers', value: _seats, onChanged: (v) => setState(() => _seats = v)),
-          Text('Pièces', style: text.titleMedium),
-          const Text('Indiquez la référence de chaque pièce. L’envoi de photos arrivera plus tard.'),
+          SectionLabel('Pièces'),
+          Text('Indique la référence de chaque pièce. L’envoi de photos arrivera plus tard.', style: text.bodyMedium),
           for (final MapEntry(key: type, value: label) in dossierDocuments.entries)
             TextField(controller: _documents[type], decoration: InputDecoration(labelText: label)),
           ActionButton('Envoyer le dossier', onPressed: _submit),
@@ -101,24 +98,52 @@ class SeatPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
         Text(label, style: Theme.of(context).textTheme.titleMedium),
-        Row(spacing: 8, children: [
-          for (var n = 1; n <= max; n++)
-            Expanded(
-              child: Semantics(
-                selected: n == value,
-                child: FilledButton(
-                  onPressed: () => onChanged(n),
-                  style: FilledButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(40, 56),
-                    textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-                    backgroundColor: n == value ? TaxiColors.blue : const Color(0xFFE7EDF4),
-                    foregroundColor: n == value ? Colors.white : TaxiColors.ink,
-                  ),
-                  child: Text('$n'),
-                ),
-              ),
-            ),
-        ]),
+        SegmentChoice(
+          labels: [for (var n = 1; n <= max; n++) '$n'],
+          selected: value - 1,
+          onChanged: (i) => onChanged(i + 1),
+        ),
       ]);
+}
+
+/// Ligne à choisir : la sélection est un fond foncé, jamais le safran.
+class ChoiceRow extends StatelessWidget {
+  const ChoiceRow({super.key, required this.title, required this.subtitle, required this.selected, required this.onTap});
+  final String title, subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    final fg = selected ? c.background : c.text;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? c.text : c.surface,
+        borderRadius: BorderRadius.circular(BlasaRadii.xl),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(BlasaRadii.xl),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(spacing: 12, children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: text.titleMedium?.copyWith(color: fg)),
+                    Text(subtitle, style: text.bodySmall?.copyWith(color: selected ? fg.withValues(alpha: 0.75) : c.muted)),
+                  ]),
+                ),
+                Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined, color: fg),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

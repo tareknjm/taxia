@@ -44,18 +44,21 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
         }
         if (snapshot.hasError) {
           return Center(
-            child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
-              Text(errorText(snapshot.error!), textAlign: TextAlign.center),
-              FilledButton(onPressed: _reload, child: const Text('Réessayer')),
-            ]),
+            child: Padding(
+              padding: const EdgeInsets.all(blasaEdge),
+              child: Column(mainAxisSize: MainAxisSize.min, spacing: 20, children: [
+                OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: 'Connexion perdue', message: errorText(snapshot.error!)),
+                BlasaButton('Réessayer', onPressed: _reload),
+              ]),
+            ),
           );
         }
         final lines = snapshot.data!;
         return Column(children: [
           Expanded(
-            child: ListView(padding: const EdgeInsets.all(16), children: [
+            child: ListView(padding: const EdgeInsets.all(blasaEdge), children: [
               Row(children: [
-                Expanded(child: Text('Où allez-vous ?', style: text.headlineSmall)),
+                Expanded(child: Text('Sur quelle ligne roules-tu ?', style: text.displayMedium)),
                 if (_cities.length > 1)
                   PopupMenuButton<City>(
                     tooltip: 'Changer de ville',
@@ -68,17 +71,16 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
-              if (lines.isEmpty) const Text('Aucune ligne n’est publiée pour le moment.'),
+              if (lines.isEmpty) Text('Aucune ligne n’est publiée pour le moment. Reviens dans quelques minutes.', style: text.bodyLarge),
               for (final line in lines)
-                ListTile(
-                  selected: line.id == _chosen?.id,
-                  selectedTileColor: const Color(0xFFE7EDF4),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  minTileHeight: 68,
-                  leading: Icon(line.id == _chosen?.id ? Icons.check_circle : Icons.circle_outlined),
-                  title: Text(line.direction, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  subtitle: Text(line.label),
-                  onTap: () => setState(() => _chosen = line),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ChoiceRow(
+                    title: line.direction,
+                    subtitle: line.label,
+                    selected: line.id == _chosen?.id,
+                    onTap: () => setState(() => _chosen = line),
+                  ),
                 ),
             ]),
           ),
@@ -91,8 +93,8 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
                 max: widget.driver.dossier!.maxSeats,
                 onChanged: (v) => setState(() => _capacity = v),
               ),
-              ActionButton('Ouvrir la course',
-                  height: 64,
+              ActionButton('Passer en ligne',
+                  height: BlasaTouch.goOnline,
                   onPressed: _chosen == null ? null : () => widget.driver.open(_chosen!, _capacity)),
             ]),
           ),

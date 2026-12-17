@@ -14,12 +14,13 @@ class DriverApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Grand Taxi Chauffeur',
+        title: 'Blasa Chauffeur',
         debugShowCheckedModeBanner: false,
         theme: taxiTheme(),
+        darkTheme: taxiTheme(brightness: Brightness.dark),
         home: AppGate(
           session: session,
-          title: 'Grand Taxi Chauffeur',
+          title: 'Blasa Chauffeur',
           home: (_) => DriverHome(session: session),
         ),
       );
@@ -46,10 +47,13 @@ class _DriverHomeState extends State<DriverHome> {
     if (_driver.loading) return const Center(child: CircularProgressIndicator());
     if (_driver.loadError != null) {
       return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
-          Text(errorText(_driver.loadError!), textAlign: TextAlign.center),
-          FilledButton(onPressed: _driver.reload, child: const Text('Réessayer')),
-        ]),
+        child: Padding(
+          padding: const EdgeInsets.all(blasaEdge),
+          child: Column(mainAxisSize: MainAxisSize.min, spacing: 20, children: [
+            OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: 'Connexion perdue', message: errorText(_driver.loadError!)),
+            ActionButton('Réessayer', onPressed: _driver.reload),
+          ]),
+        ),
       );
     }
     if (_driver.ride != null) return RideScreen(driver: _driver);
@@ -71,8 +75,8 @@ class _DriverHomeState extends State<DriverHome> {
             ],
           ),
           body: Column(children: [
-            if (!_driver.online) const NoticeBar('Hors ligne. Reconnexion en cours…'),
-            if (widget.session.user!.suspended) NoticeBar(errorText(ApiException(403, 'account_suspended')), color: TaxiColors.red),
+            if (!_driver.online) const NoticeBar('Hors ligne. Tu restes en ligne, on se reconnecte…'),
+            if (widget.session.user!.suspended) NoticeBar(errorText(ApiException(403, 'account_suspended')), tone: BlasaTone.danger, icon: Icons.block_rounded),
             Expanded(child: _screen()),
           ]),
         ),

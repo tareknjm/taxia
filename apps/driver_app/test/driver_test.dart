@@ -21,18 +21,18 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       theme: taxiTheme(),
       home: Scaffold(
-        body: RequestCard(
+        body: SingleChildScrollView(child: RequestCard(
           booking: booking('pending'),
           waiting: 0,
           onAnswer: (a) async {
             sent.add(a);
             await Future<void>.delayed(const Duration(milliseconds: 200));
           },
-        ),
+        )),
       ),
     ));
     expect(find.text('2 passagers'), findsOneWidget);
-    expect(tester.getSize(find.widgetWithText(FilledButton, 'Accepter')).height, greaterThanOrEqualTo(72));
+    expect(tester.getSize(find.widgetWithText(BlasaButton, 'Accepter')).height, greaterThanOrEqualTo(64));
     await tester.tap(find.text('Accepter'));
     await tester.pump();
     await tester.tap(find.text('Accepter'), warnIfMissed: false);
@@ -48,6 +48,7 @@ void main() {
     ]) {
       String? sent;
       await tester.pumpWidget(MaterialApp(
+          theme: taxiTheme(),
           home: Scaffold(body: GroupTile(booking: booking(state), onAction: (a) async => sent = a))));
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();

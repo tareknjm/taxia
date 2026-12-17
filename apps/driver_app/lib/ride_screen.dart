@@ -12,10 +12,11 @@ class RideScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clôturer la course ?'),
-        content: const Text('Les clients ne verront plus votre taxi.'),
+        content: const Text('Les clients ne verront plus ton taxi.'),
+        actionsOverflowDirection: VerticalDirection.down,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Continuer la course')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Clôturer')),
+          BlasaButton('Continuer la course', onPressed: () => Navigator.pop(context, false)),
+          BlasaButton('Clôturer', kind: BlasaButtonKind.dangerGhost, onPressed: () => Navigator.pop(context, true)),
         ],
       ),
     );
@@ -30,26 +31,27 @@ class RideScreen extends StatelessWidget {
       if (driver.ride == null) return const SizedBox.shrink();
       final requests = driver.requests;
       return Column(children: [
-        _Seats(ride: driver.ride!),
         if (driver.gpsProblem != null)
-          ListTile(
-            tileColor: const Color(0xFFFBE9E7),
-            title: Text(driver.gpsProblem!),
-            trailing: TextButton(onPressed: driver.retryGps, child: const Text('Réessayer')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(blasaEdge, 8, blasaEdge, 0),
+            child: StatusBanner(driver.gpsProblem!,
+                tone: BlasaTone.danger, icon: Icons.location_off_rounded, actionLabel: 'Réessayer', onAction: driver.retryGps),
           ),
         Expanded(
-          child: TaxiMap(
-            lines: [if (driver.line != null) driver.line!],
-            markers: [
-              for (final b in driver.bookings)
-                if (b.state == 'on_board')
-                  mapPin(b.dropoff, Icons.flag, TaxiColors.green, 'Dépose de ${b.clientName}')
-                else
-                  mapPin(b.pickup, Icons.person, TaxiColors.blue, 'Montée de ${b.clientName}'),
-              if (driver.position != null)
-                mapPin(driver.position!, Icons.local_taxi, TaxiColors.yellow, 'Votre taxi'),
-            ],
-          ),
+          child: Stack(children: [
+            TaxiMap(
+              lines: [if (driver.line != null) driver.line!],
+              markers: [
+                for (final b in driver.bookings)
+                  if (b.state == 'on_board')
+                    mapPin(b.dropoff, TaxiPin.dropoff, 'Dépose de ${b.clientName}')
+                  else
+                    mapPin(b.pickup, TaxiPin.pickup, 'Montée de ${b.clientName}'),
+                if (driver.position != null) mapPin(driver.position!, TaxiPin.taxi, 'Ton taxi'),
+              ],
+            ),
+            Positioned(left: blasaEdge, right: blasaEdge, top: 12, child: _Seats(ride: driver.ride!)),
+          ]),
         ),
         if (requests.isNotEmpty)
           RequestCard(
@@ -58,18 +60,21 @@ class RideScreen extends StatelessWidget {
             onAnswer: (action) => driver.act(requests.first, action),
           )
         else
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
-            child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-              if (driver.groups.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: Text('Aucun groupe pour l’instant. Les demandes s’afficheront ici avec une alerte sonore.'),
-                ),
-              for (final b in driver.groups) GroupTile(booking: b, onAction: (a) => driver.act(b, a)),
-              if (driver.groups.isEmpty)
-                ActionButton('Clôturer la course', outlined: true, onPressed: () => _confirmClose(context)),
-            ]),
+          BlasaSheet(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.42),
+              child: ListView(shrinkWrap: true, children: [
+                if (driver.groups.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text('Aucun groupe pour l’instant. Les demandes s’afficheront ici avec une alerte sonore.',
+                        style: Theme.of(context).textTheme.bodyLarge),
+                  ),
+                for (final b in driver.groups) GroupTile(booking: b, onAction: (a) => driver.act(b, a)),
+                if (driver.groups.isEmpty)
+                  ActionButton('Clôturer la course', kind: BlasaButtonKind.dangerGhost, onPressed: () => _confirmClose(context)),
+              ]),
+            ),
           ),
       ]);
     });
@@ -82,19 +87,21 @@ class _Seats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     Widget count(String label, int n) => Expanded(
           child: Column(children: [
-            Text('$n', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
-            Text(label, style: const TextStyle(color: TaxiColors.muted)),
+            Text('$n', style: text.headlineSmall),
+            Text(label, style: text.bodySmall),
           ]),
         );
-    return Padding(
+    return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(children: [
-        count('Libres', ride.free),
-        count('Réservées', ride.committed),
-        count('À bord', ride.onboard),
-      ]),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(BlasaRadii.xl),
+        boxShadow: const [BoxShadow(color: Color(0x24000000), blurRadius: 18, offset: Offset(0, 6))],
+      ),
+      child: Row(children: [count('Libres', ride.free), count('Réservées', ride.committed), count('À bord', ride.onboard)]),
     );
   }
 }
@@ -109,35 +116,30 @@ class RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final left = booking.secondsLeft();
-    return Material(
-      color: TaxiColors.yellow,
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, spacing: 12, children: [
-          Row(children: [
-            Expanded(
-              child: Text(passengersText(booking.partySize),
-                  style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: TaxiColors.ink)),
-            ),
-            Text('$left s', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: TaxiColors.ink)),
-          ]),
-          LinearProgressIndicator(
-              value: (left / 30).clamp(0, 1), minHeight: 8, color: TaxiColors.ink, backgroundColor: Colors.white54),
-          Text(
-            waiting == 0 ? booking.clientName : '${booking.clientName}, et $waiting autre${waiting > 1 ? 's' : ''} en attente',
-            style: const TextStyle(fontSize: 18, color: TaxiColors.ink),
+    final text = Theme.of(context).textTheme;
+    final c = context.colors;
+    return BlasaSheet(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, spacing: 14, children: [
+        Row(spacing: 16, children: [
+          CountdownRing(secondsLeft: left, totalSeconds: 30, size: 96, semanticLabel: 'Il reste $left secondes'),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(passengersText(booking.partySize), style: text.headlineSmall),
+              Text(
+                waiting == 0 ? booking.clientName : '${booking.clientName}, et $waiting autre${waiting > 1 ? 's' : ''} en attente',
+                style: text.bodyLarge?.copyWith(color: c.muted),
+              ),
+            ]),
           ),
-          Row(key: ValueKey(booking.id), spacing: 12, children: [
-            Expanded(
-                flex: 3,
-                child: ActionButton('Refuser', color: TaxiColors.red, height: 76, onPressed: () => onAnswer('refuse'))),
-            Expanded(
-                flex: 4,
-                child: ActionButton('Accepter', color: TaxiColors.green, height: 76, onPressed: () => onAnswer('accept'))),
-          ]),
         ]),
-      ),
+        TripRoute(from: booking.direction.split(' → ').first, to: booking.direction.split(' → ').last),
+        Row(key: ValueKey(booking.id), spacing: 12, children: [
+          Expanded(
+              flex: 3,
+              child: ActionButton('Refuser', kind: BlasaButtonKind.danger, height: BlasaTouch.accept, onPressed: () => onAnswer('refuse'))),
+          Expanded(flex: 4, child: ActionButton('Accepter', height: BlasaTouch.accept, onPressed: () => onAnswer('accept'))),
+        ]),
+      ]),
     );
   }
 }
@@ -149,6 +151,7 @@ class GroupTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     final (action, label) = switch (booking.state) {
       'accepted' => ('approach', 'J’arrive'),
       'approaching' => ('board', 'Groupe à bord'),
@@ -156,14 +159,16 @@ class GroupTile extends StatelessWidget {
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Row(spacing: 12, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${booking.clientName}, ${passengersText(booking.partySize)}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            Text('${bookingStateText(booking)} · ${booking.reference}', style: const TextStyle(color: TaxiColors.muted)),
-          ]),
-        ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+        Row(spacing: 12, children: [
+          Avatar(booking.clientName.isEmpty ? '?' : booking.clientName[0].toUpperCase(), size: 44),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${booking.clientName}, ${passengersText(booking.partySize)}', style: text.titleMedium),
+              Text('${bookingStateText(booking)} · ${booking.reference}', style: text.bodySmall),
+            ]),
+          ),
+        ]),
         ActionButton(label, key: ValueKey('${booking.id}-$action'), onPressed: () => onAction(action)),
       ]),
     );
