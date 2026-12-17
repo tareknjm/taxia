@@ -74,42 +74,30 @@ class ResultScreen extends StatelessWidget {
   final (String label, String to)? secondary;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final (fg, bg) = toneColors(context, tone);
-    return PScaffold(
-      back: false,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
-            Container(
-              width: 112,
-              height: 112,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: bg),
-              child: Icon(icon, size: 56, color: fg),
-            ),
-            Text(title, style: text.headlineSmall, textAlign: TextAlign.center),
-            if (message != null)
-              Text(message!, style: text.bodyLarge?.copyWith(color: context.colors.muted), textAlign: TextAlign.center),
-          ]),
+  Widget build(BuildContext context) => PScaffold(
+        back: false,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: OutcomeView(icon: icon, title: title, message: message, tone: tone),
+          ),
         ),
-      ),
-      bottom: Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
-        BlasaButton(primary.$1, onPressed: () => context.go(primary.$2)),
-        if (secondary != null)
-          BlasaButton(secondary!.$1, kind: BlasaButtonKind.ghost, onPressed: () => context.go(secondary!.$2)),
-      ]),
-    );
-  }
+        bottom: Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+          BlasaButton(primary.$1, onPressed: () => context.go(primary.$2)),
+          if (secondary != null) BlasaButton(secondary!.$1, kind: BlasaButtonKind.ghost, onPressed: () => context.go(secondary!.$2)),
+        ]),
+      );
 }
 
 /// Carte plein écran avec un panneau qui remonte du bas.
 class MapSheet extends StatelessWidget {
-  const MapSheet({super.key, required this.map, required this.sheet, this.leading, this.trailing, this.banner, this.maxSheet = 0.62});
+  const MapSheet({super.key, required this.map, required this.sheet, this.leading, this.trailing, this.banner, this.shield, this.maxSheet = 0.62});
 
   final Widget map, sheet;
   final Widget? leading, trailing, banner;
+
+  /// Bouton de sécurité, posé à droite juste au-dessus du panneau.
+  final Widget? shield;
   final double maxSheet;
 
   @override
@@ -128,10 +116,13 @@ class MapSheet extends StatelessWidget {
       ),
       Align(
         alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: height * maxSheet),
-          child: BlasaSheet(child: Flexible(child: Material(type: MaterialType.transparency, child: SingleChildScrollView(child: sheet)))),
-        ),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (shield != null) Padding(padding: const EdgeInsetsDirectional.only(end: 16, bottom: 12), child: Align(alignment: AlignmentDirectional.centerEnd, child: shield!)),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: height * maxSheet),
+            child: BlasaSheet(child: Flexible(child: Material(type: MaterialType.transparency, child: SingleChildScrollView(child: sheet)))),
+          ),
+        ]),
       ),
     ]);
   }
@@ -149,12 +140,12 @@ class MapButton extends StatelessWidget {
     return Material(
       color: c.surface,
       shape: const CircleBorder(),
-      elevation: 3,
-      shadowColor: const Color(0x330E2A47),
+      elevation: 4,
+      shadowColor: const Color(0x240D0E18),
       child: IconButton(
         tooltip: tooltip,
         icon: Icon(icon, color: c.text),
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        constraints: const BoxConstraints(minWidth: BlasaTouch.round, minHeight: BlasaTouch.round),
         onPressed: to == null ? null : () => context.go(to!),
       ),
     );
@@ -175,21 +166,21 @@ class DialogScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Stack(children: [
       Positioned.fill(child: under),
-      const Positioned.fill(child: ColoredBox(color: Color(0x990A1B2E))),
+      const Positioned.fill(child: ColoredBox(color: Color(0x990D0E18))),
       Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Material(
             color: context.colors.surface,
-            borderRadius: BorderRadius.circular(BlasaRadii.xl),
+            borderRadius: BorderRadius.circular(BlasaRadii.xxl),
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
                 Text(title, style: text.titleLarge),
                 Text(message, style: text.bodyLarge),
                 const SizedBox(height: 4),
-                BlasaButton(confirm.$1, kind: BlasaButtonKind.danger, compact: true, onPressed: () => context.go(confirm.$2)),
-                BlasaButton(cancel.$1, kind: BlasaButtonKind.ghost, compact: true, onPressed: () => context.go(cancel.$2)),
+                BlasaButton(confirm.$1, kind: BlasaButtonKind.danger, onPressed: () => context.go(confirm.$2)),
+                BlasaButton(cancel.$1, kind: BlasaButtonKind.ghost, onPressed: () => context.go(cancel.$2)),
               ]),
             ),
           ),
@@ -197,21 +188,6 @@ class DialogScreen extends StatelessWidget {
       ),
     ]);
   }
-}
-
-class Avatar extends StatelessWidget {
-  const Avatar(this.initial, {super.key, this.size = 48});
-  final String initial;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: context.colors.brand),
-        child: Text(initial, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: context.colors.onBrand)),
-      );
 }
 
 /// Ligne à choisir : une ville, une ligne, une langue.
@@ -278,7 +254,7 @@ class RowTile extends StatelessWidget {
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: c.raised),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: c.raised),
               child: Icon(icon, color: c.text, size: 22),
             ),
             Expanded(
@@ -378,6 +354,7 @@ class _LoopRingState extends State<LoopRing> {
       totalSeconds: widget.total,
       size: widget.size,
       color: widget.color,
+      secondsWord: widget.size >= 120 ? context.t('secondes', 'ثانية') : null,
       semanticLabel: context.t('$left secondes restantes', 'متبقّي $left ثانية'),
     );
   }
@@ -439,10 +416,7 @@ class Section extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Text(title, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: context.colors.muted)),
-      );
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(top: 12), child: SectionLabel(title));
 }
 
 /// Une ligne chiffrée : « Tarif par place — 8 DH ».
@@ -454,7 +428,7 @@ class Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final s = strong ? text.titleLarge : text.bodyLarge;
+    final s = strong ? text.titleLarge : text.bodyLarge?.copyWith(color: context.colors.muted);
     return Row(children: [Expanded(child: Text(label, style: s)), Text(value, style: s)]);
   }
 }
