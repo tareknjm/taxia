@@ -42,9 +42,9 @@ Les tracés sont des esquisses. Le logotype final (latin et arabe) sera redessin
 
 | Rôle | Valeur | Remarque |
 |---|---|---|
-| Nuit | `#0E2A47` | Sérieux et rassurant ; ni le noir d'Uber, ni le vert d'inDrive |
-| Safran | `#FFB400` | L'arrêt, le passager, l'action : un seul point d'accent par écran |
-| Sable | `#F6F3EC` | Fond clair chaud, moins froid que le blanc pur |
+| Nuit | `#15131D` | Sérieux et rassurant ; ni le noir d'Uber, ni le vert d'inDrive |
+| Safran | `#FFB020` | L'arrêt, le passager, l'action : un seul point d'accent par écran |
+| Sable | `#F6F1E7` | Fond clair chaud, moins froid que le blanc pur |
 
 ## Décision : piste A, « la ligne »
 
@@ -68,8 +68,8 @@ La planche [identite.html](brand/identite.html) montre le kit avec ses règles :
 - Un seul trait de 8 unités pour le symbole et pour les lettres, un seul point d'accent.
 - Le point du symbole repose sur la ligne de base des lettres.
 - Taille minimale : symbole 16 px, logo 80 px de large.
-- Safran `#FFB400` : jamais pour du texte sur fond clair (contraste 1,6:1). Il sert au point, à l'action principale et aux états actifs.
-- Nuit `#0E2A47` sur sable `#F6F3EC` : 13,2:1. Blanc sur nuit : 14,6:1. Safran sur nuit : 8,2:1.
+- Safran `#FFB020` : jamais pour du texte sur fond clair (contraste 1,6:1). Il sert au point, à l'action principale et aux états actifs.
+- Nuit `#15131D` sur sable `#F6F1E7` : 16,3:1. Blanc sur nuit : 18,4:1. Safran sur nuit : 10,0:1.
 
 ### Reste à faire
 
