@@ -29,7 +29,7 @@ class GpsSource implements PositionSource {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      throw 'Autorisez la localisation : sans elle, aucun client ne voit votre taxi.';
+      throw 'Autorise la localisation : sans elle, aucun client ne voit ton taxi.';
     }
     final settings = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? AndroidSettings(
@@ -38,7 +38,7 @@ class GpsSource implements PositionSource {
             // Garde le suivi actif quand le chauffeur passe à une autre application.
             foregroundNotificationConfig: const ForegroundNotificationConfig(
               notificationTitle: 'Course ouverte',
-              notificationText: 'Votre position est partagée avec les clients.',
+              notificationText: 'Ta position est partagée avec les clients.',
               enableWakeLock: true,
             ),
           )
