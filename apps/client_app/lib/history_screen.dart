@@ -49,16 +49,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   static String _two(int n) => n.toString().padLeft(2, '0');
-  static String _date(DateTime d) => '${_two(d.day)}/${_two(d.month)} à ${_two(d.hour)}h${_two(d.minute)}';
+  String _date(DateTime d) => context.t('${_two(d.day)}/${_two(d.month)} à ${_two(d.hour)}h${_two(d.minute)}', '${_two(d.day)}/${_two(d.month)} ${_two(d.hour)}:${_two(d.minute)}');
 
   Widget _trip(Booking b) => ListTile(
         minVerticalPadding: 12,
         title: Text(b.direction, style: Theme.of(context).textTheme.titleMedium),
-        subtitle: Text('${_date(b.createdAt)} · ${passengersText(b.partySize)} · ${bookingStateText(b)}\n'
+        subtitle: Text('${_date(b.createdAt)} · ${context.passengers(b.partySize)} · ${context.stateOf(b)}\n'
             '${b.reference} · ${b.driverName}'),
         isThreeLine: true,
         trailing: PopupMenuButton<String>(
-          tooltip: 'Actions sur ce trajet',
+          tooltip: context.t('Actions sur ce trajet', 'إجراءات الرحلة'),
           onSelected: (action) async {
             if (action == 'review') {
               if (await showReviewDialog(context, widget.api, b.id)) await _load();
@@ -67,12 +67,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             final report = await showReportDialog(context, widget.api, b.id);
             if (report == null || !mounted) return;
             ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text('Signalement ${report.reference} enregistré.')));
+                .showSnackBar(SnackBar(content: Text(context.t('Signalement ${report.reference} enregistré.', 'تم تسجيل البلاغ ${report.reference}.'))));
             await _load();
           },
           itemBuilder: (_) => [
-            if (b.state == 'dropped' && !b.reviewed) const PopupMenuItem(value: 'review', child: Text('Noter le trajet')),
-            const PopupMenuItem(value: 'report', child: Text('Signaler un problème')),
+            if (b.state == 'dropped' && !b.reviewed) PopupMenuItem(value: 'review', child: Text(context.t('Noter le trajet', 'قيّم الرحلة'))),
+            PopupMenuItem(value: 'report', child: Text(context.t('Signaler un problème', 'الإبلاغ عن مشكلة'))),
           ],
         ),
       );
@@ -80,10 +80,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _report(Report r) => ListTile(
         minVerticalPadding: 12,
         title: Text(r.reason, style: Theme.of(context).textTheme.titleMedium),
-        subtitle: Text('${r.reference} · trajet ${r.bookingReference}\n${switch (r.state) {
-          'open' => 'Reçu, en attente de traitement',
-          'in_review' => 'En cours de traitement',
-          _ => 'Décision : ${r.decision}',
+        subtitle: Text('${r.reference} · ${context.t('trajet', 'رحلة')} ${r.bookingReference}\n${switch (r.state) {
+          'open' => context.t('Reçu, en attente de traitement', 'تم الاستلام، في انتظار المعالجة'),
+          'in_review' => context.t('En cours de traitement', 'قيد المعالجة'),
+          _ => context.t('Décision : ${r.decision}', 'القرار: ${r.decision}'),
         }}'),
         isThreeLine: true,
       );
@@ -96,8 +96,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           child: Padding(
             padding: const EdgeInsets.all(blasaEdge),
             child: Column(mainAxisSize: MainAxisSize.min, spacing: 20, children: [
-              OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: 'Connexion perdue', message: errorText(_error!)),
-              BlasaButton('Réessayer', onPressed: _load),
+              OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: context.t('Connexion perdue', 'فُقد الاتصال'), message: context.error(_error!)),
+              BlasaButton(context.t('Réessayer', 'إعادة المحاولة'), onPressed: _load),
             ]),
           ),
         );
@@ -111,22 +111,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Mes trajets'),
-          bottom: const TabBar(tabs: [Tab(text: 'Trajets'), Tab(text: 'Signalements')]),
+          title: Text(context.t('Mes trajets', 'رحلاتي')),
+          bottom: TabBar(tabs: [Tab(text: context.t('Trajets', 'الرحلات')), Tab(text: context.t('Signalements', 'البلاغات'))]),
         ),
         body: TabBarView(children: [
           body(() => [
                 if (_trips!.isEmpty)
-                  const Padding(padding: empty, child: Text('Tes trajets apparaîtront ici.')),
+                  Padding(padding: empty, child: Text(context.t('Tes trajets apparaîtront ici.', 'ستظهر رحلاتك هنا.'))),
                 for (final b in _trips!) _trip(b),
                 if (_next != null)
-                  Padding(padding: empty, child: ActionButton('Voir plus', kind: BlasaButtonKind.secondary, onPressed: _more)),
+                  Padding(padding: empty, child: ActionButton(context.t('Voir plus', 'عرض المزيد'), kind: BlasaButtonKind.secondary, onPressed: _more)),
               ]),
           body(() => [
                 if (_reports.isEmpty)
-                  const Padding(
+                  Padding(
                       padding: empty,
-                      child: Text('Aucun signalement. Pour en faire un, ouvre le menu d’un trajet.')),
+                      child: Text(context.t('Aucun signalement. Pour en faire un, ouvre le menu d’un trajet.', 'لا توجد بلاغات. لإنشاء بلاغ، افتح قائمة الرحلة.'))),
                 for (final r in _reports) _report(r),
               ]),
         ]),

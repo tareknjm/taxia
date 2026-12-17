@@ -10,11 +10,8 @@ class ClientApp extends StatelessWidget {
   final Session session;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => TaxiApp(
         title: 'Blasa',
-        debugShowCheckedModeBanner: false,
-        theme: taxiTheme(),
-        darkTheme: taxiTheme(brightness: Brightness.dark),
         home: AppGate(session: session, title: 'Blasa', home: (_) => HomeScreen(session: session)),
       );
 }

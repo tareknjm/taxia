@@ -38,30 +38,30 @@ class _HomeScreenState extends State<HomeScreen> {
               actions: [
                 if (_client.cities.length > 1 && booking == null)
                   PopupMenuButton<City>(
-                    tooltip: 'Changer de ville',
+                    tooltip: context.t('Changer de ville', 'تغيير المدينة'),
                     icon: const Icon(Icons.location_city_outlined),
                     onSelected: (c) => attempt(context, () => _client.chooseCity(c)),
                     itemBuilder: (_) => [for (final c in _client.cities) PopupMenuItem(value: c, child: Text(c.name))],
                   ),
                 IconButton(
-                  tooltip: 'Mes trajets',
+                  tooltip: context.t('Mes trajets', 'رحلاتي'),
                   icon: const Icon(Icons.history_rounded),
                   onPressed: () => Navigator.push(
                       context, MaterialPageRoute<void>(builder: (_) => HistoryScreen(api: _client.api))),
                 ),
                 IconButton(
-                    tooltip: 'Se déconnecter', icon: const Icon(Icons.logout_rounded), onPressed: widget.session.logout),
+                    tooltip: context.t('Se déconnecter', 'تسجيل الخروج'), icon: context.directional(Icons.logout_rounded), onPressed: widget.session.logout),
               ],
             ),
             body: Column(children: [
-              if (!_client.online) const NoticeBar('Hors ligne. Ta place et ton prix restent les mêmes.'),
+              if (!_client.online) NoticeBar(context.t('Hors ligne. Ta place et ton prix restent les mêmes.', 'لا يوجد اتصال. مقعدك وسعرك لا يتغيران.')),
               if (widget.session.user!.suspended)
-                NoticeBar(errorText(ApiException(403, 'account_suspended')), tone: BlasaTone.danger, icon: Icons.block_rounded),
+                NoticeBar(context.error(ApiException(403, 'account_suspended')), tone: BlasaTone.danger, icon: Icons.block_rounded),
               if (_client.loadError != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(blasaEdge, 8, blasaEdge, 0),
-                  child: StatusBanner(errorText(_client.loadError!),
-                      tone: BlasaTone.warning, icon: Icons.cloud_off_rounded, actionLabel: 'Réessayer', onAction: _client.loadCities),
+                  child: StatusBanner(context.error(_client.loadError!),
+                      tone: BlasaTone.warning, icon: Icons.cloud_off_rounded, actionLabel: context.t('Réessayer', 'إعادة المحاولة'), onAction: _client.loadCities),
                 ),
               Expanded(
                 child: TaxiMap(
@@ -71,10 +71,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   markers: [
                     if (booking == null)
                       for (final o in _client.options ?? const <TaxiOption>[])
-                        mapPin(o.position, TaxiPin.taxi, 'Taxi de ${o.driverName}'),
-                    if (pickup != null) mapPin(pickup, TaxiPin.me, 'Départ'),
-                    if (dropoff != null) mapPin(dropoff, TaxiPin.dropoff, 'Arrivée'),
-                    if (_client.taxi?.at != null) mapPin(_client.taxi!.at!, TaxiPin.taxi, 'Ton taxi'),
+                        mapPin(o.position, TaxiPin.taxi, context.t('Taxi de ${o.driverName}', 'سيارة ${o.driverName}')),
+                    if (pickup != null) mapPin(pickup, TaxiPin.me, context.t('Départ', 'الانطلاق')),
+                    if (dropoff != null) mapPin(dropoff, TaxiPin.dropoff, context.t('Arrivée', 'الوصول')),
+                    if (_client.taxi?.at != null) mapPin(_client.taxi!.at!, TaxiPin.taxi, context.t('Ton taxi', 'سيارتك')),
                   ],
                 ),
               ),
@@ -107,22 +107,22 @@ class TripPanel extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final options = client.options;
     final prompt = client.pickup == null
-        ? 'Touche la carte à ton point de départ'
+        ? context.t('Touche la carte à ton point de départ', 'المس الخريطة عند نقطة انطلاقك')
         : client.dropoff == null
-            ? 'Touche la carte à ta destination'
-            : 'Combien de passagers ?';
+            ? context.t('Touche la carte à ta destination', 'المس الخريطة عند وجهتك')
+            : context.t('Combien de passagers ?', 'كم عدد الركاب؟');
     return BlasaSheet(
       child: ListView(shrinkWrap: true, children: [
         Text(prompt, style: text.titleLarge),
         const SizedBox(height: 12),
         if (client.pickup == null)
-          BlasaButton('Partir de ma position', kind: BlasaButtonKind.secondary, icon: Icons.my_location_rounded, onPressed: () async {
+          BlasaButton(context.t('Partir de ma position', 'الانطلاق من موقعي'), kind: BlasaButtonKind.secondary, icon: Icons.my_location_rounded, onPressed: () async {
             try {
               await _useMyPosition();
             } catch (_) {
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Position indisponible. Touche la carte à ton point de départ.')));
+                  SnackBar(content: Text(context.t('Position indisponible. Touche la carte à ton point de départ.', 'الموقع غير متاح. المس الخريطة عند نقطة انطلاقك.'))));
             }
           }),
         if (client.canSearch) ...[
@@ -131,21 +131,21 @@ class TripPanel extends StatelessWidget {
               value: client.partySize,
               max: 6,
               onChanged: client.setPartySize,
-              label: passengersText(client.partySize),
-              decrementLabel: 'Un passager de moins',
-              incrementLabel: 'Un passager de plus',
+              label: context.passengers(client.partySize),
+              decrementLabel: context.t('Un passager de moins', 'راكب أقل'),
+              incrementLabel: context.t('Un passager de plus', 'راكب أكثر'),
             ),
           ),
           const SizedBox(height: 12),
-          ActionButton(options == null ? 'Chercher un taxi' : 'Actualiser', onPressed: client.search),
+          ActionButton(options == null ? context.t('Chercher un taxi', 'البحث عن سيارة') : context.t('Actualiser', 'تحديث'), onPressed: client.search),
         ],
         if (client.pickup != null)
-          BlasaButton('Recommencer le trajet', kind: BlasaButtonKind.ghost, onPressed: client.clearTrip),
+          BlasaButton(context.t('Recommencer le trajet', 'إعادة المسار'), kind: BlasaButtonKind.ghost, onPressed: client.clearTrip),
         if (options != null && options.isEmpty)
           EmptyState(
             icon: Icons.local_taxi_outlined,
-            title: 'Aucun taxi pour l’instant',
-            message: 'Vérifie que tes points sont proches de la ligne et dans son sens, ou réessaie dans quelques minutes.',
+            title: context.t('Aucun taxi pour l’instant', 'لا توجد سيارة حاليًا'),
+            message: context.t('Vérifie que tes points sont proches de la ligne et dans son sens, ou réessaie dans quelques minutes.', 'تأكد أن نقطتيك قريبتان من الخط وفي اتجاهه، أو حاول بعد دقائق.'),
           ),
         for (final o in options ?? const <TaxiOption>[])
           Padding(
@@ -168,16 +168,16 @@ class OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = option;
     return TaxiOptionCard(
-      etaText: 'Arrive dans ${durationText(o.etaSec)}',
+      etaText: context.t('Arrive dans ${context.duration(o.etaSec)}', 'يصل خلال ${context.duration(o.etaSec)}'),
       driverName: o.driverName,
       vehicle: o.vehicleModel,
       rating: o.rating,
       ratingCount: o.ratingCount,
-      newLabel: 'Nouveau',
+      newLabel: context.t('Nouveau', 'جديد'),
       direct: o.direct,
-      kindText: o.direct ? 'Trajet direct' : 'Détour de ${durationText(o.detourSec)}',
-      seatsText: seatsText(o.freeSeats),
-      requestLabel: 'Demander',
+      kindText: o.direct ? context.t('Trajet direct', 'رحلة مباشرة') : context.t('Détour de ${context.duration(o.detourSec)}', 'مسار أطول بـ ${context.duration(o.detourSec)}'),
+      seatsText: context.seats(o.freeSeats),
+      requestLabel: context.t('Demander', 'اطلب'),
       onRequest: () => attempt(context, onRequest),
     );
   }

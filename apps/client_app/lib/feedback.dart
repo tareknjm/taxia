@@ -26,25 +26,25 @@ class _ReviewDialogState extends State<_ReviewDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Ton avis'),
+        title: Text(context.t('Ton avis', 'رأيك')),
         content: Column(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
-          RatingStars(value: _rating, onChanged: (n) => setState(() => _rating = n), starLabel: (n) => '$n sur 5'),
+          RatingStars(value: _rating, onChanged: (n) => setState(() => _rating = n), starLabel: (n) => context.t('$n sur 5', '$n من 5')),
           TextField(
               controller: _comment,
               maxLength: 500,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Un commentaire ? (facultatif)')),
+              decoration: InputDecoration(labelText: context.t('Un commentaire ? (facultatif)', 'تعليق؟ (اختياري)'))),
         ]),
         actionsOverflowDirection: VerticalDirection.down,
         actions: [
-          ActionButton('Envoyer la note',
+          ActionButton(context.t('Envoyer la note', 'إرسال التقييم'),
               onPressed: _rating == 0
                   ? null
                   : () async {
                       await widget.api.review(widget.bookingId, _rating, _comment.text);
                       if (context.mounted) Navigator.pop(context, true);
                     }),
-          BlasaButton('Fermer', kind: BlasaButtonKind.ghost, onPressed: () => Navigator.pop(context)),
+          BlasaButton(context.t('Fermer', 'إغلاق'), kind: BlasaButtonKind.ghost, onPressed: () => Navigator.pop(context)),
         ],
       );
 }
@@ -73,25 +73,25 @@ class _ReportDialogState extends State<_ReportDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Signaler un problème'),
+        title: Text(context.t('Signaler un problème', 'الإبلاغ عن مشكلة')),
         content: TextField(
           controller: _reason,
           autofocus: true,
           maxLength: 1000,
           maxLines: 4,
-          decoration: const InputDecoration(labelText: 'Que s’est-il passé ?'),
+          decoration: InputDecoration(labelText: context.t('Que s’est-il passé ?', 'ماذا حدث؟')),
           onChanged: (_) => setState(() {}),
         ),
         actionsOverflowDirection: VerticalDirection.down,
         actions: [
-          ActionButton('Envoyer',
+          ActionButton(context.t('Envoyer', 'إرسال'),
               onPressed: _reason.text.trim().length < 5
                   ? null
                   : () async {
                       final report = await widget.api.report(widget.bookingId, _reason.text.trim());
                       if (context.mounted) Navigator.pop(context, report);
                     }),
-          BlasaButton('Fermer', kind: BlasaButtonKind.ghost, onPressed: () => Navigator.pop(context)),
+          BlasaButton(context.t('Fermer', 'إغلاق'), kind: BlasaButtonKind.ghost, onPressed: () => Navigator.pop(context)),
         ],
       );
 }

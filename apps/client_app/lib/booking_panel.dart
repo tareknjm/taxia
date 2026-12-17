@@ -12,12 +12,12 @@ class BookingPanel extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Annuler la réservation ?'),
-        content: const Text('Tes places seront rendues aux autres clients.'),
+        title: Text(context.t('Annuler la réservation ?', 'إلغاء الحجز؟')),
+        content: Text(context.t('Tes places seront rendues aux autres clients.', 'ستُعاد مقاعدك إلى الزبائن الآخرين.')),
         actionsOverflowDirection: VerticalDirection.down,
         actions: [
-          BlasaButton('Garder mes places', onPressed: () => Navigator.pop(context, false)),
-          BlasaButton('Annuler la réservation', kind: BlasaButtonKind.dangerGhost, onPressed: () => Navigator.pop(context, true)),
+          BlasaButton(context.t('Garder mes places', 'الاحتفاظ بمقاعدي'), onPressed: () => Navigator.pop(context, false)),
+          BlasaButton(context.t('Annuler la réservation', 'إلغاء الحجز'), kind: BlasaButtonKind.dangerGhost, onPressed: () => Navigator.pop(context, true)),
         ],
       ),
     );
@@ -30,15 +30,17 @@ class BookingPanel extends StatelessWidget {
         if (b == null) return const SizedBox.shrink();
         final text = Theme.of(context).textTheme;
         final (title, detail) = switch (b.state) {
-          'pending' => ('Demande envoyée', '${b.driverName} a encore ${b.secondsLeft()} s pour répondre.'),
-          'accepted' => ('Places réservées', 'Rejoins ton point de départ.'),
-          'approaching' => ('Ton taxi arrive', 'Sois prêt à monter.'),
-          'on_board' => ('Bon trajet', 'Tu règles en espèces, à bord.'),
-          'dropped' => ('Trajet terminé', 'Comment s’est passé ton trajet avec ${b.driverName} ?'),
-          'expired' => ('Pas de réponse', '${b.driverName} n’a pas répondu à temps. Tu peux choisir un autre taxi.'),
-          'cancelled' => ('Réservation annulée', 'Tes places ont été rendues.'),
-          _ when b.refusalReason == 'places_indisponibles' => ('Plus de places', 'Un autre groupe a pris les dernières places.'),
-          _ => ('Demande refusée', '${b.driverName} ne peut pas te prendre. Tu peux choisir un autre taxi.'),
+          'pending' => context.ar
+              ? ('تم إرسال الطلب', 'أمام ${b.driverName} ${b.secondsLeft()} ثانية للرد.')
+              : ('Demande envoyée', '${b.driverName} a encore ${b.secondsLeft()} s pour répondre.'),
+          'accepted' => (context.t('Places réservées', 'تم حجز المقاعد'), context.t('Rejoins ton point de départ.', 'توجّه إلى نقطة الانطلاق.')),
+          'approaching' => (context.t('Ton taxi arrive', 'سيارتك قادمة'), context.t('Sois prêt à monter.', 'كن مستعدًا للركوب.')),
+          'on_board' => (context.t('Bon trajet', 'رحلة سعيدة'), context.t('Tu règles en espèces, à bord.', 'تدفع نقدًا داخل السيارة.')),
+          'dropped' => (context.t('Trajet terminé', 'انتهت الرحلة'), context.t('Comment s’est passé ton trajet avec ${b.driverName} ?', 'كيف كانت رحلتك مع ${b.driverName}؟')),
+          'expired' => (context.t('Pas de réponse', 'لا رد'), context.t('${b.driverName} n’a pas répondu à temps. Tu peux choisir un autre taxi.', '${b.driverName} لم يرد في الوقت المناسب. يمكنك اختيار سيارة أخرى.')),
+          'cancelled' => (context.t('Réservation annulée', 'أُلغي الحجز'), context.t('Tes places ont été rendues.', 'أُعيدت مقاعدك.')),
+          _ when b.refusalReason == 'places_indisponibles' => (context.t('Plus de places', 'لا مقاعد'), context.t('Un autre groupe a pris les dernières places.', 'أخذت مجموعة أخرى آخر المقاعد.')),
+          _ => (context.t('Demande refusée', 'رُفض الطلب'), context.t('${b.driverName} ne peut pas te prendre. Tu peux choisir un autre taxi.', '${b.driverName} لا يستطيع نقلك. يمكنك اختيار سيارة أخرى.')),
         };
         final cash = const {'accepted', 'approaching', 'on_board'}.contains(b.state);
         return BlasaSheet(
@@ -48,21 +50,21 @@ class BookingPanel extends StatelessWidget {
             Text(detail, style: text.bodyLarge),
             if (client.taxi case final taxi?) _TaxiInfo(taxi),
             const SizedBox(height: 8),
-            Text('${b.reference} · ${passengersText(b.partySize)} · ${b.direction}', style: text.bodySmall),
+            Text('${b.reference} · ${context.passengers(b.partySize)} · ${b.direction}', style: text.bodySmall),
             if (cash) ...[
               const SizedBox(height: 12),
-              const CashBanner('Tu paies en espèces au chauffeur, à bord.'),
+              CashBanner(context.t('Tu paies en espèces au chauffeur, à bord.', 'تدفع نقدًا للسائق داخل السيارة.')),
             ],
             const SizedBox(height: 16),
             if (const {'pending', 'accepted', 'approaching'}.contains(b.state))
-              ActionButton('Annuler la réservation', kind: BlasaButtonKind.dangerGhost, onPressed: () => _confirmCancel(context)),
+              ActionButton(context.t('Annuler la réservation', 'إلغاء الحجز'), kind: BlasaButtonKind.dangerGhost, onPressed: () => _confirmCancel(context)),
             if (b.state == 'dropped') ...[
-              ActionButton('Noter le trajet', onPressed: () async {
+              ActionButton(context.t('Noter le trajet', 'قيّم الرحلة'), onPressed: () async {
                 if (await showReviewDialog(context, client.api, b.id)) client.dismissOutcome();
               }),
-              BlasaButton('Plus tard', kind: BlasaButtonKind.ghost, onPressed: client.dismissOutcome),
+              BlasaButton(context.t('Plus tard', 'لاحقًا'), kind: BlasaButtonKind.ghost, onPressed: client.dismissOutcome),
             ] else if (!b.active)
-              ActionButton('Choisir un autre taxi', onPressed: () async {
+              ActionButton(context.t('Choisir un autre taxi', 'اختيار سيارة أخرى'), onPressed: () async {
                 client.dismissOutcome();
                 if (client.canSearch) await client.search();
               }),
@@ -87,10 +89,12 @@ class _TaxiInfo extends StatelessWidget {
         PlateTag(taxi.plate),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (taxi.etaSec != null && !taxi.stale()) Text('Arrive dans ${durationText(taxi.etaSec!)}', style: text.titleMedium),
+            if (taxi.etaSec != null && !taxi.stale()) Text(context.t('Arrive dans ${context.duration(taxi.etaSec!)}', 'يصل خلال ${context.duration(taxi.etaSec!)}'), style: text.titleMedium),
             Text(taxi.vehicleModel, style: text.bodyMedium),
             Text(
-              age == null ? 'Position inconnue' : 'Position d’il y a $age s${taxi.stale() ? ', ancienne' : ''}',
+              age == null
+                  ? context.t('Position inconnue', 'الموقع غير معروف')
+                  : context.t('Position d’il y a $age s${taxi.stale() ? ', ancienne' : ''}', 'الموقع منذ $age ثانية${taxi.stale() ? '، قديم' : ''}'),
               style: text.bodySmall?.copyWith(color: taxi.stale() ? c.dangerInk : c.muted),
             ),
           ]),
