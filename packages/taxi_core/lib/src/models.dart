@@ -183,3 +183,33 @@ class Report {
   final String reference, bookingReference, reason, state;
   final String? decision;
 }
+
+/// Un créneau conseillé : où davantage de passagers sont attendus (BF6-US04).
+class Hotspot {
+  Hotspot.fromJson(Json j)
+      : lineId = j['lineId'],
+        label = j['label'],
+        direction = j['direction'],
+        hour = j['hour'],
+        expectedPax = (j['expectedPax'] as num).toDouble();
+  final String lineId, label, direction;
+  final int hour;
+  final double expectedPax;
+}
+
+/// Créneaux conseillés, ou « prévision indisponible » : l'app ne dépend jamais de ce module (BF6-RG03).
+class Hotspots {
+  const Hotspots.unavailable()
+      : available = false,
+        origin = null,
+        slots = const [];
+  Hotspots.fromJson(Json j)
+      : available = j['available'] == true,
+        origin = j['origin'],
+        slots = [for (final s in (j['slots'] as List? ?? const [])) Hotspot.fromJson(s)];
+  final bool available;
+
+  /// `real`, `simulated` ou `mixed` : une estimation simulée est dite comme telle.
+  final String? origin;
+  final List<Hotspot> slots;
+}

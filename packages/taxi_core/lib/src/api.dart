@@ -79,6 +79,15 @@ class TaxiApi {
         'measuredAt': measuredAt.toUtc().toIso8601String(),
       });
 
+  /// Créneaux conseillés ; toute erreur donne « indisponible », sans jamais bloquer l'écran.
+  Future<Hotspots> hotspots() async {
+    try {
+      return Hotspots.fromJson(await _send('GET', '/hotspots'));
+    } catch (_) {
+      return const Hotspots.unavailable();
+    }
+  }
+
   // ── Recherche et réservations ──
   Future<List<TaxiOption>> search(int cityId, LatLng pickup, LatLng dropoff, int partySize) async => _list(
       await _send('POST', '/rides/search',
