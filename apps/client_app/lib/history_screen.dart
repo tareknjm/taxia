@@ -52,7 +52,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   static String _date(DateTime d) => '${_two(d.day)}/${_two(d.month)} à ${_two(d.hour)}h${_two(d.minute)}';
 
   Widget _trip(Booking b) => ListTile(
-        title: Text(b.direction, style: const TextStyle(fontWeight: FontWeight.w700)),
+        minVerticalPadding: 12,
+        title: Text(b.direction, style: Theme.of(context).textTheme.titleMedium),
         subtitle: Text('${_date(b.createdAt)} · ${passengersText(b.partySize)} · ${bookingStateText(b)}\n'
             '${b.reference} · ${b.driverName}'),
         isThreeLine: true,
@@ -77,7 +78,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       );
 
   Widget _report(Report r) => ListTile(
-        title: Text(r.reason, style: const TextStyle(fontWeight: FontWeight.w700)),
+        minVerticalPadding: 12,
+        title: Text(r.reason, style: Theme.of(context).textTheme.titleMedium),
         subtitle: Text('${r.reference} · trajet ${r.bookingReference}\n${switch (r.state) {
           'open' => 'Reçu, en attente de traitement',
           'in_review' => 'En cours de traitement',
@@ -91,10 +93,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     Widget body(List<Widget> Function() children) {
       if (_error != null) {
         return Center(
-          child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
-            Text(errorText(_error!), textAlign: TextAlign.center),
-            FilledButton(onPressed: _load, child: const Text('Réessayer')),
-          ]),
+          child: Padding(
+            padding: const EdgeInsets.all(blasaEdge),
+            child: Column(mainAxisSize: MainAxisSize.min, spacing: 20, children: [
+              OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: 'Connexion perdue', message: errorText(_error!)),
+              BlasaButton('Réessayer', onPressed: _load),
+            ]),
+          ),
         );
       }
       if (_trips == null) return const Center(child: CircularProgressIndicator());
@@ -107,26 +112,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Mes trajets'),
-          bottom: const TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: TaxiColors.yellow,
-            tabs: [Tab(text: 'Trajets'), Tab(text: 'Signalements')],
-          ),
+          bottom: const TabBar(tabs: [Tab(text: 'Trajets'), Tab(text: 'Signalements')]),
         ),
         body: TabBarView(children: [
           body(() => [
                 if (_trips!.isEmpty)
-                  const Padding(padding: empty, child: Text('Vos réservations apparaîtront ici.')),
+                  const Padding(padding: empty, child: Text('Tes trajets apparaîtront ici.')),
                 for (final b in _trips!) _trip(b),
                 if (_next != null)
-                  Padding(padding: empty, child: ActionButton('Voir plus', outlined: true, onPressed: _more)),
+                  Padding(padding: empty, child: ActionButton('Voir plus', kind: BlasaButtonKind.secondary, onPressed: _more)),
               ]),
           body(() => [
                 if (_reports.isEmpty)
                   const Padding(
                       padding: empty,
-                      child: Text('Aucun signalement. Pour en faire un, ouvrez le menu d’un trajet.')),
+                      child: Text('Aucun signalement. Pour en faire un, ouvre le menu d’un trajet.')),
                 for (final r in _reports) _report(r),
               ]),
         ]),

@@ -26,27 +26,17 @@ class _ReviewDialogState extends State<_ReviewDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Votre note'),
+        title: const Text('Ton avis'),
         content: Column(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (var n = 1; n <= 5; n++)
-              Flexible(
-                child: IconButton(
-                  tooltip: '$n sur 5',
-                  iconSize: 36,
-                  onPressed: () => setState(() => _rating = n),
-                  icon: Icon(n <= _rating ? Icons.star : Icons.star_border, color: const Color(0xFFB77900)),
-                ),
-              ),
-          ]),
+          RatingStars(value: _rating, onChanged: (n) => setState(() => _rating = n), starLabel: (n) => '$n sur 5'),
           TextField(
               controller: _comment,
               maxLength: 500,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Commentaire (facultatif)')),
+              decoration: const InputDecoration(labelText: 'Un commentaire ? (facultatif)')),
         ]),
+        actionsOverflowDirection: VerticalDirection.down,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
           ActionButton('Envoyer la note',
               onPressed: _rating == 0
                   ? null
@@ -54,6 +44,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                       await widget.api.review(widget.bookingId, _rating, _comment.text);
                       if (context.mounted) Navigator.pop(context, true);
                     }),
+          BlasaButton('Fermer', kind: BlasaButtonKind.ghost, onPressed: () => Navigator.pop(context)),
         ],
       );
 }
@@ -91,8 +82,8 @@ class _ReportDialogState extends State<_ReportDialog> {
           decoration: const InputDecoration(labelText: 'Que s’est-il passé ?'),
           onChanged: (_) => setState(() {}),
         ),
+        actionsOverflowDirection: VerticalDirection.down,
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
           ActionButton('Envoyer',
               onPressed: _reason.text.trim().length < 5
                   ? null
@@ -100,6 +91,7 @@ class _ReportDialogState extends State<_ReportDialog> {
                       final report = await widget.api.report(widget.bookingId, _reason.text.trim());
                       if (context.mounted) Navigator.pop(context, report);
                     }),
+          BlasaButton('Fermer', kind: BlasaButtonKind.ghost, onPressed: () => Navigator.pop(context)),
         ],
       );
 }
