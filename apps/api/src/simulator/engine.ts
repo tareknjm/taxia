@@ -17,6 +17,11 @@ export const simulationSchema = z.object({
   retransmitRate: z.number().min(0).max(1).optional(),
   /** Part des positions perdues en route. */
   positionLossRate: z.number().min(0).max(1).optional(),
+  /**
+   * Données de démonstration : étale les demandes simulées sur les N derniers jours, avec des pointes
+   * le matin et le soir, pour que la prévision ait un historique. 0 = demandes datées d'aujourd'hui.
+   */
+  historyDays: z.number().int().min(0).max(60).default(0),
 });
 export type SimulationParams = z.infer<typeof simulationSchema>;
 
@@ -105,6 +110,17 @@ export function generateEvents(params: SimulationParams): SimEvent[] {
 
   // Ordre stable : par temps, puis par clé.
   return events.sort((a, b) => a.t - b.t || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+}
+
+/** Jour et heure d'une demande de démonstration : pointes à 7-9 h et 17-19 h, tirées de la graine. */
+export function historySlot(seed: number, count: number, historyDays: number) {
+  const rnd = mulberry32((seed ^ 0x9e3779b9) >>> 0);
+  const hours = [7, 8, 8, 9, 12, 13, 17, 18, 18, 19];
+  return Array.from({ length: count }, () => ({
+    daysAgo: 1 + Math.floor(rnd() * historyDays),
+    hour: hours[Math.floor(rnd() * hours.length)],
+    minute: Math.floor(rnd() * 60),
+  }));
 }
 
 /** Empreinte de la série : deux simulations aux entrées identiques ont la même. */

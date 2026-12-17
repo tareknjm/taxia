@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { BookingsService } from '../bookings/bookings.service';
 import { DbService } from '../db.service';
 import { RidesService } from '../rides/rides.service';
-import { commandId, eventsHash, generateEvents, SimEvent, simulationSchema } from './engine';
+import { commandId, eventsHash, generateEvents, historySlot, SimEvent, simulationSchema } from './engine';
+import { TIME_ZONE } from '../stats/stats.service';
 
 type Params = z.infer<typeof simulationSchema>;
 
@@ -115,6 +116,21 @@ export class SimulatorService {
       } else {
         await exec(e);
         i += 1;
+      }
+    }
+
+    // Démonstration : les demandes sont datées sur les jours passés pour donner un historique à la prévision.
+    if (params.historyDays > 0) {
+      const asked = events.filter((e) => e.kind === 'request');
+      const slots = historySlot(params.seed, asked.length, params.historyDays);
+      for (const [i, e] of asked.entries()) {
+        await this.db.query(
+          `UPDATE demand_events
+           SET requested_at = (date_trunc('day', now() AT TIME ZONE $2) - make_interval(days => $3)
+                               + make_interval(hours => $4, mins => $5)) AT TIME ZONE $2
+           WHERE command_id = $1`,
+          [commandId(runId, e.key), TIME_ZONE, slots[i].daysAgo, slots[i].hour, slots[i].minute],
+        );
       }
     }
 
