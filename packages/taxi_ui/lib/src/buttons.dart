@@ -6,16 +6,26 @@ import 'colors.dart';
 import 'tokens.dart';
 
 enum BlasaButtonKind {
-  /// L'action principale de l'écran : une seule par écran.
+  /// L'action principale de l'écran : une seule par écran. Safran, texte foncé.
   primary,
+
+  /// Fond neutre.
   secondary,
+
+  /// Texte seul, en couleur secondaire.
   ghost,
+
+  /// Annuler, signaler : rouge pâle, texte rouge.
   danger,
+
+  /// Texte seul en rouge : annuler un trajet.
+  dangerGhost,
 }
 
 /// Bouton Blasa.
 ///
-/// - Hauteur 56 (48 en [compact]), jamais moins : une main qui tremble ou un gant doivent suffire.
+/// - Hauteurs : principal 58, secondaire 52, discret 44 ; [height] pour « Accepter » (64) et
+///   « Passer en ligne » (72). Jamais moins de 44.
 /// - Pendant que [onPressed] s'exécute, le bouton affiche un indicateur et ignore les appuis suivants.
 ///   Les erreurs se traitent dans le rappel lui-même.
 /// - `onPressed: null` désactive le bouton.
@@ -28,6 +38,7 @@ class BlasaButton extends StatefulWidget {
     this.icon,
     this.expand = true,
     this.compact = false,
+    this.height,
   });
 
   final String label;
@@ -35,6 +46,9 @@ class BlasaButton extends StatefulWidget {
   final BlasaButtonKind kind;
   final IconData? icon;
   final bool expand, compact;
+
+  /// Hauteur imposée (côté chauffeur : 64 et 72).
+  final double? height;
 
   @override
   State<BlasaButton> createState() => _BlasaButtonState();
@@ -56,28 +70,42 @@ class _BlasaButtonState extends State<BlasaButton> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final enabled = widget.onPressed != null;
 
-    final (Color bg, Color fg, BorderSide side) = !enabled
-        ? (c.raised, c.muted, BorderSide.none)
+    final (Color bg, Color fg) = !enabled
+        ? (c.raised, c.muted)
         : switch (widget.kind) {
-            BlasaButtonKind.primary => (c.accent, c.onAccent, BorderSide.none),
-            BlasaButtonKind.secondary => (c.brand, c.onBrand, dark ? BorderSide(color: c.border) : BorderSide.none),
-            BlasaButtonKind.ghost => (Colors.transparent, c.text, BorderSide(color: c.border, width: 1.5)),
-            BlasaButtonKind.danger => (c.danger, Theme.of(context).colorScheme.onError, BorderSide.none),
+            BlasaButtonKind.primary => (c.accent, c.onAccent),
+            BlasaButtonKind.secondary => (c.raised, c.text),
+            BlasaButtonKind.ghost => (Colors.transparent, c.muted),
+            BlasaButtonKind.danger => (c.dangerBg, c.dangerInk),
+            BlasaButtonKind.dangerGhost => (Colors.transparent, c.dangerInk),
           };
 
-    final radius = BorderRadius.circular(BlasaRadii.l);
-    final height = widget.compact ? BlasaTouch.min : BlasaTouch.button;
-    final style = Theme.of(context).textTheme.labelLarge!.copyWith(color: fg);
+    final primary = widget.kind == BlasaButtonKind.primary;
+    final ghosty = widget.kind == BlasaButtonKind.ghost || widget.kind == BlasaButtonKind.dangerGhost;
+    final radius = BorderRadius.circular(primary ? BlasaRadii.button : BlasaRadii.l);
+    final height = widget.height ??
+        (ghosty
+            ? BlasaTouch.ghost
+            : primary
+                ? (widget.compact ? BlasaTouch.secondary : BlasaTouch.primary)
+                : BlasaTouch.secondary);
+    final label = Theme.of(context).textTheme.labelLarge!;
+    final style = primary ? label.copyWith(color: fg) : label.copyWith(color: fg, fontSize: 16, fontWeight: FontWeight.w600);
 
     return AnimatedScale(
       scale: _pressed ? 0.98 : 1,
       duration: BlasaMotion.of(context, BlasaMotion.fast),
-      child: Material(
+      child: DecoratedBox(
+        // Le bouton principal « flotte » : halo safran.
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: primary && enabled ? [BoxShadow(color: c.accent.withValues(alpha: 0.32), blurRadius: 22, offset: const Offset(0, 10))] : null,
+        ),
+        child: Material(
         color: bg,
-        shape: RoundedRectangleBorder(borderRadius: radius, side: side),
+        shape: RoundedRectangleBorder(borderRadius: radius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: enabled && !_busy ? _tap : null,
@@ -102,6 +130,7 @@ class _BlasaButtonState extends State<BlasaButton> {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -122,11 +151,12 @@ class BlasaIconButton extends StatelessWidget {
       tooltip: tooltip,
       onPressed: onPressed,
       icon: Icon(icon),
-      constraints: const BoxConstraints(minWidth: BlasaTouch.min, minHeight: BlasaTouch.min),
+      constraints: const BoxConstraints(minWidth: BlasaTouch.round, minHeight: BlasaTouch.round),
       style: IconButton.styleFrom(
         foregroundColor: c.text,
         backgroundColor: filled ? c.surface : Colors.transparent,
-        side: filled ? BorderSide(color: c.border) : null,
+        shadowColor: const Color(0x240D0E18),
+        elevation: filled ? 3 : 0,
       ),
     );
   }
