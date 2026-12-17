@@ -130,6 +130,8 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
             const BlasaMark(height: 96, color: Colors.white),
             Text('Blasa', style: text.displayMedium?.copyWith(color: Colors.white)),
             Text(c.t('Ta place, sur la ligne', 'مقعدك على الخط'), style: text.bodyLarge?.copyWith(color: const Color(0xFFC8D3DF))),
+            const SizedBox(height: 28),
+            SizedBox(width: 220, child: BlasaButton(c.t('Commencer', 'ابدأ'), onPressed: () async => c.go('c.lang'))),
           ]),
         ),
       ),

@@ -291,6 +291,7 @@ class _SidePanel extends StatelessWidget {
         dense: true,
         selected: s.id == current.id,
         selectedTileColor: c.surface,
+        selectedColor: c.text,
         title: Text(ar ? s.title.$2 : s.title.$1),
         onTap: () => app.open(s.id),
       ));
@@ -426,7 +427,7 @@ class _FacilitatorPanel extends StatelessWidget {
             for (final e in current.next) FilledButton.tonal(onPressed: () => app.go(e.$3), child: Text(e.$1)),
             OutlinedButton(onPressed: () => app.note('tache_suivante,${current.id}'), child: const Text('Tâche suivante (marque le journal)')),
             OutlinedButton(onPressed: app.copyLog, child: Text('Copier le journal (${app.log.length} lignes)')),
-            OutlinedButton(onPressed: () => app.open(app.driver ? 'd.login' : 'c.splash'), child: const Text('Recommencer')),
+            OutlinedButton(style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface), onPressed: () => app.open(app.driver ? 'd.login' : 'c.splash'), child: const Text('Recommencer')),
             TextButton(onPressed: app.closeFacilitator, child: const Text('Fermer')),
           ]),
         ),
