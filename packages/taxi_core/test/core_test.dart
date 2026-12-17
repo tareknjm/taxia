@@ -88,4 +88,31 @@ void main() {
     expect(shown.ageSec(t.add(const Duration(seconds: 20))), 23);
     expect(shown.stale(t.add(const Duration(seconds: 20))), isTrue);
   });
+
+  test('créneaux conseillés : lus tels quels, et toute panne donne « indisponible »', () async {
+    final ok = TaxiApi(
+      baseUrl: 'http://test',
+      client: MockClient((r) async => json({
+            'available': true,
+            'origin': 'simulated',
+            'slots': [
+              {'lineId': 'l1', 'label': 'A', 'direction': 'A → B', 'hour': 8, 'expectedPax': 7.5},
+            ],
+          }, 200)),
+    );
+    final h = await ok.hotspots();
+    expect(h.available, true);
+    expect(h.origin, 'simulated');
+    expect(h.slots.single.hour, 8);
+    expect(h.slots.single.expectedPax, 7.5);
+
+    for (final response in [json({'available': false}, 200), json({'message': 'x'}, 500)]) {
+      final api = TaxiApi(baseUrl: 'http://test', client: MockClient((r) async => response));
+      final none = await api.hotspots();
+      expect(none.available, false);
+      expect(none.slots, isEmpty);
+    }
+    final down = TaxiApi(baseUrl: 'http://test', client: MockClient((r) async => throw http.ClientException('off')));
+    expect((await down.hotspots()).available, false);
+  });
 }
