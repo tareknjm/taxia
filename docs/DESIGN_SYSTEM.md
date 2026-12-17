@@ -160,6 +160,12 @@ Les 26 paires de texte sont testées à 4,5:1 minimum en clair et en sombre (`pa
 - **Limites connues** : les noms de lignes et de directions viennent de l'API, donc restent en français ; la notification Android « Course ouverte » reste en français.
 - **Tests** : demande du chauffeur et offre de taxi, en français et en arabe, sans débordement à 320 px.
 
+### Tests golden et mesures
+
+- **Golden** : une planche de 11 composants (`packages/taxi_ui/test/golden_test.dart`), la demande entrante du chauffeur et l'offre de taxi du client, chacune en français, arabe, clair et sombre (4 images par test, dans `test/goldens/`).
+- Les images sont faites sous Windows avec la police de test (le texte apparaît en carrés) : elles vérifient la **mise en page**, pas la forme des lettres. Après un changement voulu : `flutter test --update-goldens`.
+- **Taille** : `main.dart.js` fait environ 3,3 Mo (client) et 3,2 Mo (chauffeur) en web ; le dossier `build/web` pèse 41 Mo à cause du moteur de rendu. La taille d'un APK et le temps d'image sur un téléphone modeste ne sont **pas mesurés** : il faut le SDK Android et un téléphone.
+
 ### Reste à faire pour clore la phase 6
 
 | Point | État |
@@ -167,6 +173,5 @@ Les 26 paires de texte sont testées à 4,5:1 minimum en clair et en sombre (`pa
 | Relecture arabe par une personne arabophone | à faire : traduction faite par moi, non relue |
 | Noms de lignes en arabe côté API, notification Android | à faire |
 | Polices embarquées (au lieu de `google_fonts` à l'exécution) | à faire, avec accord pour télécharger les fichiers |
-| Tests « golden » (clair/sombre, FR/AR) | à faire |
 | Style de carte maison | à faire ; repli actuel : tuiles OSM |
-| Mesure sur téléphone modeste, taille de l'app | à faire |
+| APK : taille et 60 images/s sur téléphone modeste | à faire : SDK Android et téléphone nécessaires |
