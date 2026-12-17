@@ -8,10 +8,11 @@ import { LinesModule } from './lines/lines.module';
 import { QualityModule } from './quality/quality.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { RidesModule } from './rides/rides.module';
+import { SimulatorModule } from './simulator/simulator.module';
 import { StatsModule } from './stats/stats.module';
 
 @Module({
-  imports: [DbModule, AuthModule, DossiersModule, LinesModule, RidesModule, BookingsModule, RealtimeModule, QualityModule, StatsModule],
+  imports: [DbModule, AuthModule, DossiersModule, LinesModule, RidesModule, BookingsModule, RealtimeModule, QualityModule, StatsModule, SimulatorModule],
   controllers: [HealthController],
 })
 export class AppModule {}
