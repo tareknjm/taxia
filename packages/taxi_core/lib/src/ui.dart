@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 
+import 'l10n.dart';
 import 'messages.dart';
 import 'models.dart';
 import 'session.dart';
@@ -13,16 +15,47 @@ import 'session.dart';
 ThemeData taxiTheme({Brightness brightness = Brightness.light, Locale locale = const Locale('fr')}) =>
     blasaTheme(brightness: brightness, locale: locale);
 
+/// Application Blasa : français et arabe, clair et sombre selon le téléphone.
+class TaxiApp extends StatelessWidget {
+  const TaxiApp({super.key, required this.title, required this.home, this.locale});
+  final String title;
+  final Widget home;
+
+  /// Force une langue (tests, démonstration) ; sinon celle du téléphone.
+  final Locale? locale;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: title,
+        debugShowCheckedModeBanner: false,
+        locale: locale,
+        supportedLocales: const [Locale('fr'), Locale('ar')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: taxiTheme(),
+        darkTheme: taxiTheme(brightness: Brightness.dark),
+        // Les polices dépendent de la langue : le thème est refait une fois la langue connue.
+        builder: (context, child) => Theme(
+          data: taxiTheme(
+            brightness: Theme.of(context).brightness,
+            locale: Localizations.localeOf(context),
+          ),
+          child: child!,
+        ),
+        home: home,
+      );
+}
+
 /// Exécute une action et affiche l'erreur éventuelle ; renvoie `true` si elle a réussi.
 Future<bool> attempt(BuildContext context, Future<void> Function() action) async {
   final messenger = ScaffoldMessenger.of(context);
+  final ar = context.ar;
   try {
     await action();
     return true;
   } catch (e) {
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(errorText(e))));
+      ..showSnackBar(SnackBar(content: Text(errorText(e, ar: ar))));
     return false;
   }
 }
@@ -136,30 +169,30 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
                     const Align(alignment: AlignmentDirectional.centerStart, child: BlasaMark(height: 56)),
                     Text(widget.title, style: text.displayMedium),
-                    Text(_creating ? 'Crée ton compte en 30 secondes.' : 'Content de te revoir.',
+                    Text(_creating ? context.t('Crée ton compte en 30 secondes.', 'أنشئ حسابك في 30 ثانية.') : context.t('Content de te revoir.', 'سعيد برؤيتك من جديد.'),
                         style: text.bodyLarge?.copyWith(color: context.colors.muted)),
                     if (_creating)
                       TextFormField(
                         controller: _name,
-                        decoration: const InputDecoration(labelText: 'Ton prénom'),
-                        validator: (v) => (v ?? '').trim().length < 2 ? 'Indique ton prénom' : null,
+                        decoration: InputDecoration(labelText: context.t('Ton prénom', 'اسمك')),
+                        validator: (v) => (v ?? '').trim().length < 2 ? context.t('Indique ton prénom', 'أدخل اسمك') : null,
                       ),
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'Adresse e-mail'),
-                      validator: (v) => (v ?? '').contains('@') ? null : 'Adresse incomplète',
+                      decoration: InputDecoration(labelText: context.t('Adresse e-mail', 'البريد الإلكتروني')),
+                      validator: (v) => (v ?? '').contains('@') ? null : context.t('Adresse incomplète', 'عنوان غير مكتمل'),
                     ),
                     TextFormField(
                       controller: _password,
                       obscureText: true,
                       autofillHints: [_creating ? AutofillHints.newPassword : AutofillHints.password],
-                      decoration: const InputDecoration(labelText: 'Mot de passe'),
-                      validator: (v) => _creating && (v ?? '').length < 8 ? '8 caractères au minimum' : null,
+                      decoration: InputDecoration(labelText: context.t('Mot de passe', 'كلمة المرور')),
+                      validator: (v) => _creating && (v ?? '').length < 8 ? context.t('8 caractères au minimum', '8 أحرف على الأقل') : null,
                     ),
-                    ActionButton(_creating ? 'Créer mon compte' : 'Se connecter', onPressed: _submit),
-                    BlasaButton(_creating ? 'J’ai déjà un compte' : 'Créer un compte',
+                    ActionButton(_creating ? context.t('Créer mon compte', 'إنشاء حسابي') : context.t('Se connecter', 'تسجيل الدخول'), onPressed: _submit),
+                    BlasaButton(_creating ? context.t('J’ai déjà un compte', 'لدي حساب') : context.t('Créer un compte', 'إنشاء حساب'),
                         kind: BlasaButtonKind.ghost, onPressed: () => setState(() => _creating = !_creating)),
                   ]),
                 ),

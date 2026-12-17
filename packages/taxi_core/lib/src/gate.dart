@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'messages.dart';
+import 'l10n.dart';
 import 'session.dart';
 import 'ui.dart';
 
@@ -45,8 +45,8 @@ class _AppGateState extends State<AppGate> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
-                    Text(errorText(_error!), textAlign: TextAlign.center),
-                    ActionButton('Réessayer', onPressed: _restore),
+                    Text(context.error(_error!), textAlign: TextAlign.center),
+                    ActionButton(context.t('Réessayer', 'إعادة المحاولة'), onPressed: _restore),
                   ]),
                 ),
               ),

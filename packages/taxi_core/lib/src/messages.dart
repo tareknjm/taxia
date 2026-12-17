@@ -1,55 +1,83 @@
 import 'api.dart';
 import 'models.dart';
 
+/// Textes de l'interface en français et en arabe. Le paramètre [ar] choisit la langue.
 const _errors = {
-  'bad_credentials': 'Adresse ou mot de passe incorrect.',
-  'email_taken': 'Cette adresse a déjà un compte. Connecte-toi.',
-  'session_expired': 'Ta session a expiré. Reconnecte-toi.',
-  'wrong_app_client': 'Ce compte est un compte chauffeur. Ouvre l’application chauffeur.',
-  'wrong_app_driver': 'Ce compte n’est pas un compte chauffeur.',
-  'account_suspended': 'Ton compte est suspendu. Tu peux terminer ce qui est en cours.',
-  'validation': 'Vérifie les champs saisis.',
-  'ride_not_available': 'Ce taxi n’est plus disponible. Relance la recherche.',
-  'active_booking_exists': 'Tu as déjà une réservation en cours.',
-  'places_indisponibles': 'Il ne reste plus assez de places.',
-  'expired': 'La demande a expiré.',
-  'state_cancelled': 'Le client a annulé.',
-  'dossier_not_approved': 'Ton dossier doit être approuvé avant de partir.',
-  'dossier_under_review': 'Le dossier est en cours d’examen.',
-  'ride_open': 'Clôture la course avant de modifier le dossier.',
-  'capacity_exceeds_vehicle': 'Ce véhicule n’a pas autant de places.',
-  'vehicle_already_in_use': 'Ce véhicule est déjà en course avec un autre chauffeur.',
-  'ride_already_open': 'Une course est déjà ouverte.',
-  'line_not_published': 'Cette ligne n’est plus publiée.',
-  'active_bookings': 'Dépose tous les groupes et réponds aux demandes avant de clôturer.',
-  'already_reviewed': 'Tu as déjà noté ce trajet.',
-  'report_already_open': 'Un signalement est déjà en cours pour ce trajet.',
+  'bad_credentials': ('Adresse ou mot de passe incorrect.', 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'),
+  'email_taken': ('Cette adresse a déjà un compte. Connecte-toi.', 'هذا البريد لديه حساب بالفعل. سجّل الدخول.'),
+  'session_expired': ('Ta session a expiré. Reconnecte-toi.', 'انتهت جلستك. سجّل الدخول من جديد.'),
+  'wrong_app_client': ('Ce compte est un compte chauffeur. Ouvre l’application chauffeur.', 'هذا حساب سائق. افتح تطبيق السائق.'),
+  'wrong_app_driver': ('Ce compte n’est pas un compte chauffeur.', 'هذا الحساب ليس حساب سائق.'),
+  'account_suspended': ('Ton compte est suspendu. Tu peux terminer ce qui est en cours.', 'حسابك معلّق. يمكنك إنهاء ما هو جارٍ.'),
+  'validation': ('Vérifie les champs saisis.', 'تحقق من الحقول المُدخلة.'),
+  'ride_not_available': ('Ce taxi n’est plus disponible. Relance la recherche.', 'هذه السيارة لم تعد متاحة. أعد البحث.'),
+  'active_booking_exists': ('Tu as déjà une réservation en cours.', 'لديك حجز جارٍ بالفعل.'),
+  'places_indisponibles': ('Il ne reste plus assez de places.', 'لم تعد هناك مقاعد كافية.'),
+  'expired': ('La demande a expiré.', 'انتهى الطلب.'),
+  'state_cancelled': ('Le client a annulé.', 'ألغى الزبون الطلب.'),
+  'dossier_not_approved': ('Ton dossier doit être approuvé avant de partir.', 'يجب قبول ملفك قبل الانطلاق.'),
+  'dossier_under_review': ('Le dossier est en cours d’examen.', 'الملف قيد المراجعة.'),
+  'ride_open': ('Clôture la course avant de modifier le dossier.', 'أنهِ الرحلة قبل تعديل الملف.'),
+  'capacity_exceeds_vehicle': ('Ce véhicule n’a pas autant de places.', 'هذه السيارة لا تتسع لهذا العدد.'),
+  'vehicle_already_in_use': ('Ce véhicule est déjà en course avec un autre chauffeur.', 'هذه السيارة في رحلة مع سائق آخر.'),
+  'ride_already_open': ('Une course est déjà ouverte.', 'هناك رحلة مفتوحة بالفعل.'),
+  'line_not_published': ('Cette ligne n’est plus publiée.', 'هذا الخط لم يعد منشورًا.'),
+  'active_bookings': ('Dépose tous les groupes et réponds aux demandes avant de clôturer.', 'أنزل كل المجموعات وأجب عن الطلبات قبل الإنهاء.'),
+  'already_reviewed': ('Tu as déjà noté ce trajet.', 'لقد قيّمت هذه الرحلة من قبل.'),
+  'report_already_open': ('Un signalement est déjà en cours pour ce trajet.', 'هناك بلاغ جارٍ لهذه الرحلة.'),
 };
 
-String errorText(Object error) {
-  if (error is NetworkException) return 'Pas de réponse du serveur. Vérifie ta connexion, puis réessaie.';
+const dossierDocumentsAr = {
+  'permis': 'رخصة السياقة',
+  'carte_grise': 'البطاقة الرمادية',
+  'agrement': 'رخصة الثقة',
+  'assurance': 'التأمين',
+};
+
+String errorText(Object error, {bool ar = false}) {
+  if (error is NetworkException) {
+    return ar ? 'لا يوجد رد من الخادم. تحقق من اتصالك ثم حاول مجددًا.' : 'Pas de réponse du serveur. Vérifie ta connexion, puis réessaie.';
+  }
   if (error is ApiException) {
     if (error.code == 'missing_documents') {
-      final missing = [for (final t in error.body['missing'] as List) dossierDocuments[t] ?? t];
-      return 'Il manque : ${missing.join(', ')}.';
+      final labels = ar ? dossierDocumentsAr : dossierDocuments;
+      final missing = [for (final t in error.body['missing'] as List) labels[t] ?? t];
+      return ar ? 'ينقص: ${missing.join('، ')}.' : 'Il manque : ${missing.join(', ')}.';
     }
-    return _errors[error.code] ?? 'Action impossible (${error.code}).';
+    final known = _errors[error.code];
+    if (known != null) return ar ? known.$2 : known.$1;
+    return ar ? 'تعذّر تنفيذ الإجراء (${error.code}).' : 'Action impossible (${error.code}).';
   }
-  return 'Une erreur est survenue. Réessaie.';
+  return ar ? 'حدث خطأ. حاول مجددًا.' : 'Une erreur est survenue. Réessaie.';
 }
 
-String bookingStateText(Booking b) => switch (b.state) {
-      'pending' => 'En attente',
-      'accepted' => 'Acceptée',
-      'approaching' => 'Taxi en approche',
-      'on_board' => 'À bord',
-      'dropped' => 'Terminée',
-      'cancelled' => 'Annulée',
-      'expired' => 'Sans réponse',
-      'refused' => b.refusalReason == 'places_indisponibles' ? 'Plus de places' : 'Refusée',
-      _ => b.state,
-    };
+String bookingStateText(Booking b, {bool ar = false}) {
+  final (fr, a) = switch (b.state) {
+    'pending' => ('En attente', 'في الانتظار'),
+    'accepted' => ('Acceptée', 'مقبول'),
+    'approaching' => ('Taxi en approche', 'السيارة في الطريق'),
+    'on_board' => ('À bord', 'على متن السيارة'),
+    'dropped' => ('Terminée', 'انتهت'),
+    'cancelled' => ('Annulée', 'ملغاة'),
+    'expired' => ('Sans réponse', 'بدون رد'),
+    'refused' => b.refusalReason == 'places_indisponibles' ? ('Plus de places', 'لا مقاعد') : ('Refusée', 'مرفوض'),
+    _ => (b.state, b.state),
+  };
+  return ar ? a : fr;
+}
 
-String durationText(int seconds) => seconds < 60 ? 'moins de 1 min' : '${(seconds / 60).round()} min';
-String passengersText(int n) => n == 1 ? '1 passager' : '$n passagers';
-String seatsText(int n) => n <= 1 ? '$n place libre' : '$n places libres';
+String durationText(int seconds, {bool ar = false}) {
+  if (seconds < 60) return ar ? 'أقل من دقيقة' : 'moins de 1 min';
+  final m = (seconds / 60).round();
+  return ar ? '$m د' : '$m min';
+}
+
+String passengersText(int n, {bool ar = false}) {
+  if (!ar) return n == 1 ? '1 passager' : '$n passagers';
+  return switch (n) { 1 => 'راكب واحد', 2 => 'راكبان', <= 10 => '$n ركاب', _ => '$n راكبًا' };
+}
+
+String seatsText(int n, {bool ar = false}) {
+  if (!ar) return n <= 1 ? '$n place libre' : '$n places libres';
+  return switch (n) { 0 => 'لا مقاعد شاغرة', 1 => 'مقعد شاغر', 2 => 'مقعدان شاغران', <= 10 => '$n مقاعد شاغرة', _ => '$n مقعدًا شاغرًا' };
+}

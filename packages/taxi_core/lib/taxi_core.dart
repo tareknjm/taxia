@@ -3,6 +3,7 @@ library;
 
 export 'src/api.dart';
 export 'src/gate.dart';
+export 'src/l10n.dart';
 export 'src/messages.dart';
 export 'src/models.dart';
 export 'src/realtime.dart';
