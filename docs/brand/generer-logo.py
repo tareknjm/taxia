@@ -2,7 +2,7 @@ import os
 import os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logo'))
 # Régénère tous les fichiers de logo : python docs/brand/generer-logo.py
-NUIT, SAFRAN, SABLE, BLANC = '#0E2A47', '#FFB400', '#F6F3EC', '#FFFFFF'
+NUIT, SAFRAN, SABLE, BLANC = '#15131D', '#FFB020', '#F6F1E7', '#FFFFFF'
 SW = 8  # épaisseur unique du trait, pour le symbole comme pour les lettres
 
 BOWL = 'M10 20 C10 34 19 40 32 40 C45 40 54 34 54 20'
