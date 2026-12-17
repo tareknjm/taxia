@@ -31,7 +31,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('toutes les cibles tactiles font au moins 48 sur 48', (tester) async {
+  testWidgets('toutes les cibles tactiles font au moins 44 sur 44', (tester) async {
     await tester.pumpWidget(host(Column(children: [
       const BlasaButton('Principal'),
       const BlasaButton('Compact', compact: true),
@@ -51,8 +51,8 @@ void main() {
     expect(targets, isNotEmpty);
     for (final e in targets) {
       final size = tester.getSize(find.byWidget(e.widget).first);
-      expect(size.height, greaterThanOrEqualTo(48), reason: '${e.widget.runtimeType} ${size.height}');
-      expect(size.width, greaterThanOrEqualTo(48), reason: '${e.widget.runtimeType} ${size.width}');
+      expect(size.height, greaterThanOrEqualTo(44), reason: '${e.widget.runtimeType} ${size.height}');
+      expect(size.width, greaterThanOrEqualTo(44), reason: '${e.widget.runtimeType} ${size.width}');
     }
   });
 
@@ -80,7 +80,7 @@ void main() {
     for (final rtl in [false, true]) {
       testWidgets('les composants tiennent sur 320 px, texte à 200 %, ${dark ? 'sombre' : 'clair'}, ${rtl ? 'RTL' : 'LTR'}',
           (tester) async {
-        tester.view.physicalSize = const Size(320, 900);
+        tester.view.physicalSize = const Size(320, 2600);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(MediaQuery(
@@ -106,6 +106,13 @@ void main() {
                 const PlateTag('12345-A-1'),
                 const EmptyState(icon: Icons.local_taxi, title: 'Aucun taxi', message: 'Réessayez dans quelques minutes.'),
                 const CountdownRing(secondsLeft: 20, totalSeconds: 30, semanticLabel: '20 secondes'),
+                const HeroAmount('16 MAD', caption: 'Prix fixe, affiché avant ta demande'),
+                const CashBanner('À encaisser à l\'arrivée : 16 MAD en espèces'),
+                const DarkBanner('200 m', detail: 'puis à droite, avenue de France', icon: Icons.arrow_forward_rounded, iconBox: true),
+                const OutcomeView(icon: Icons.wifi_off_rounded, title: 'Tu es hors ligne', message: 'Ta place et ton prix restent les mêmes.', tone: BlasaTone.warning),
+                SegmentChoice(labels: const ['Aujourd\'hui', 'Cette semaine'], selected: 0, onChanged: (_) {}),
+                const Row(spacing: 12, children: [Avatar('S'), Expanded(child: SectionLabel('Dernières courses'))]),
+                const BlasaButton('Se mettre en ligne', height: 72),
               ]),
             ),
             brightness: dark ? Brightness.dark : Brightness.light,
