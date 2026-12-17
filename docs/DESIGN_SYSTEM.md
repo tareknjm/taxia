@@ -142,3 +142,22 @@ Le design system applique désormais la charte du canevas actuel (palette sable 
 | Blanc sur rouge / violet en mode sombre | 3,04 et 2,92 | texte sombre `#15131D` en mode sombre |
 
 Les 26 paires de texte sont testées à 4,5:1 minimum en clair et en sombre (`packages/taxi_ui/test/colors_test.dart`).
+
+## Intégration dans les apps (phase 6, première partie)
+
+- `taxi_core` dépend de `taxi_ui` et le réexporte : les deux apps obtiennent thème, composants et carte avec un seul import. `taxiTheme({brightness, locale})` renvoie le thème Blasa ; les apps suivent le thème clair ou sombre du téléphone.
+- **Client** : panneau du bas (`BlasaSheet`), cartes de taxi (`TaxiOptionCard`), sélecteur de passagers, bandeau « espèces » dès la réservation acceptée, plaque, avis (`RatingStars`), historique, pannes en `OutcomeView`.
+- **Chauffeur** : demande avec décompte de 15 s (`CountdownRing`) et boutons Refuser / Accepter de 64 px, groupes avec avatar, choix de ligne par lignes à fond foncé, nombre de places en `SegmentChoice`, écran « On vérifie tes documents ».
+- **Carte** : trajet de 9 px, taxi en pastille safran, ma position en point violet, arrivée en épingle violette, carte grisée à 55 % si la position du taxi est périmée ; tuiles OpenStreetMap inversées en mode sombre en attendant un style maison.
+- Textes au tutoiement dans les deux apps et dans les messages d'erreur partagés.
+
+### Reste à faire pour clore la phase 6
+
+| Point | État |
+|---|---|
+| Arabe (ARB `fr` / `ar`, `Directionality`, flèches inversées) | à faire : les textes des apps sont encore écrits en dur en français |
+| Polices embarquées (au lieu de `google_fonts` à l'exécution) | à faire, avec accord pour télécharger les fichiers |
+| Tests « golden » (clair/sombre, FR/AR) | à faire |
+| Style de carte maison | à faire ; repli actuel : tuiles OSM |
+| Mesure sur téléphone modeste, taille de l'app | à faire |
+| Relecture arabe par une personne arabophone | à faire |
