@@ -6,7 +6,8 @@ import 'tokens.dart';
 
 /// Thème Blasa.
 ///
-/// Police latine : Plus Jakarta Sans. Police arabe : IBM Plex Sans Arabic.
+/// Titres et montants : Bricolage Grotesque 800 (arabe : Noto Kufi Arabic).
+/// Texte : Inter (arabe : IBM Plex Sans Arabic). Interlettrage des titres : −0,02 em, nul en arabe.
 /// En arabe l'interligne est plus grand : les lettres montent et descendent davantage.
 /// [webFonts] à `false` dans les tests (pas de réseau) : la police du système est utilisée.
 ThemeData blasaTheme({
@@ -22,10 +23,10 @@ ThemeData blasaTheme({
     brightness: brightness,
     primary: c.accent,
     onPrimary: c.onAccent,
-    secondary: c.brand,
-    onSecondary: c.onBrand,
+    secondary: c.raised,
+    onSecondary: c.text,
     error: c.danger,
-    onError: brightness == Brightness.light ? BlasaPalette.blanc : BlasaPalette.nuit,
+    onError: c.onDanger,
     surface: c.surface,
     onSurface: c.text,
   );
@@ -49,13 +50,13 @@ ThemeData blasaTheme({
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: c.brand,
-      contentTextStyle: text.bodyMedium?.copyWith(color: c.onBrand),
+      backgroundColor: c.text,
+      contentTextStyle: text.bodyMedium?.copyWith(color: c.background),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(BlasaRadii.m)),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(BlasaRadii.xl)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(BlasaRadii.xxl)),
       titleTextStyle: text.titleLarge,
       contentTextStyle: text.bodyLarge,
     ),
@@ -64,36 +65,52 @@ ThemeData blasaTheme({
 }
 
 TextTheme _textTheme(BlasaColors c, {required bool arabic, required bool webFonts}) {
-  String? family;
-  List<String>? fallback;
+  String? title, body;
+  List<String>? titleFallback, bodyFallback;
   if (webFonts) {
-    final latin = GoogleFonts.plusJakartaSans().fontFamily;
-    final ar = GoogleFonts.ibmPlexSansArabic().fontFamily;
-    family = arabic ? ar : latin;
-    fallback = [if (arabic) latin!, if (!arabic) ar!];
+    final latinTitle = GoogleFonts.bricolageGrotesque().fontFamily!;
+    final latinBody = GoogleFonts.inter().fontFamily!;
+    final arTitle = GoogleFonts.notoKufiArabic().fontFamily!;
+    final arBody = GoogleFonts.ibmPlexSansArabic().fontFamily!;
+    title = arabic ? arTitle : latinTitle;
+    body = arabic ? arBody : latinBody;
+    titleFallback = [arabic ? latinTitle : arTitle];
+    bodyFallback = [arabic ? latinBody : arBody];
   }
   // Interligne d'un cran de plus en arabe.
   final k = arabic ? 1.15 : 1.0;
 
-  TextStyle s(double size, double line, FontWeight weight, {double spacing = 0}) => TextStyle(
-        fontFamily: family,
-        fontFamilyFallback: fallback,
+  TextStyle heading(double size, double lineRatio, {FontWeight weight = FontWeight.w800}) => TextStyle(
+        fontFamily: title,
+        fontFamilyFallback: titleFallback,
         fontSize: size,
-        height: line * k / size,
+        height: lineRatio * k,
         fontWeight: weight,
-        letterSpacing: arabic ? 0 : spacing,
+        letterSpacing: arabic ? 0 : -0.02 * size,
+        color: c.text,
+      );
+
+  TextStyle text(double size, double lineRatio, FontWeight weight, {double spacingEm = 0}) => TextStyle(
+        fontFamily: body,
+        fontFamilyFallback: bodyFallback,
+        fontSize: size,
+        height: lineRatio * k,
+        fontWeight: weight,
+        letterSpacing: arabic ? 0 : spacingEm * size,
         color: c.text,
       );
 
   return TextTheme(
-    displayMedium: s(34, 40, FontWeight.w800, spacing: -0.5),
-    headlineSmall: s(26, 32, FontWeight.w800, spacing: -0.3),
-    titleLarge: s(22, 28, FontWeight.w700, spacing: -0.2),
-    titleMedium: s(18, 24, FontWeight.w700),
-    bodyLarge: s(16, 24, FontWeight.w400),
-    bodyMedium: s(14, 20, FontWeight.w400),
-    labelLarge: s(16, 20, FontWeight.w700),
-    labelMedium: s(14, 18, FontWeight.w600),
-    bodySmall: s(12, 16, FontWeight.w400).copyWith(color: c.muted),
+    displayLarge: heading(56, 1.0), // montant héros : « 16 MAD »
+    displayMedium: heading(38, 1.12), // grand titre d'écran
+    headlineSmall: heading(26, 1.12), // titre d'écran, chiffre du compte à rebours
+    titleLarge: heading(22, 1.18),
+    titleMedium: text(17.5, 1.3, FontWeight.w700), // nom, titre de carte
+    bodyLarge: text(16, 1.45, FontWeight.w500),
+    bodyMedium: text(15, 1.4, FontWeight.w500),
+    bodySmall: text(13, 1.35, FontWeight.w500).copyWith(color: c.muted),
+    labelLarge: text(17, 1.2, FontWeight.w700), // bouton principal
+    labelMedium: text(14, 1.3, FontWeight.w600),
+    labelSmall: text(12, 1.3, FontWeight.w700, spacingEm: 0.08).copyWith(color: c.muted), // étiquette de section
   );
 }
