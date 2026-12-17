@@ -1,3 +1,4 @@
+import 'package:driver_app/open_ride_screen.dart';
 import 'package:driver_app/position_source.dart';
 import 'package:driver_app/ride_screen.dart';
 import 'package:flutter/material.dart';
@@ -85,5 +86,45 @@ void main() {
       drive.latest();
     }
     expect(drive.latest().at, path.last);
+  });
+
+  Future<void> showHotspots(WidgetTester tester, Hotspots h, {Locale locale = const Locale('fr')}) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(TaxiApp(
+      title: 'test',
+      locale: locale,
+      home: Scaffold(body: SingleChildScrollView(child: HotspotsCard(future: Future.value(h), onPick: (_) {}))),
+    ));
+    await tester.pump();
+    await tester.pump();
+  }
+
+  testWidgets('créneaux conseillés : lignes, heures, passagers attendus et origine simulée dite', (tester) async {
+    await showHotspots(
+      tester,
+      Hotspots.fromJson({
+        'available': true,
+        'origin': 'simulated',
+        'slots': [
+          {'lineId': 'l1', 'label': 'A', 'direction': 'Gare → Centre', 'hour': 8, 'expectedPax': 7.4},
+        ],
+      }),
+    );
+    expect(find.text('CRÉNEAUX CONSEILLÉS'), findsOneWidget);
+    expect(find.text('Gare → Centre'), findsOneWidget);
+    expect(find.textContaining('8 h · environ 7 passagers'), findsOneWidget);
+    expect(find.textContaining('données simulées'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('prévision indisponible : un bandeau, rien d’autre, en français comme en arabe', (tester) async {
+    await showHotspots(tester, const Hotspots.unavailable());
+    expect(find.text('Prévision indisponible'), findsOneWidget);
+    expect(find.text('CRÉNEAUX CONSEILLÉS'), findsNothing);
+    await showHotspots(tester, const Hotspots.unavailable(), locale: const Locale('ar'));
+    expect(find.text('التوقعات غير متاحة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
