@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'colors.dart';
 import 'tokens.dart';
@@ -9,7 +8,7 @@ import 'tokens.dart';
 /// Titres et montants : Bricolage Grotesque 800 (arabe : Noto Kufi Arabic).
 /// Texte : Inter (arabe : IBM Plex Sans Arabic). Interlettrage des titres : −0,02 em, nul en arabe.
 /// En arabe l'interligne est plus grand : les lettres montent et descendent davantage.
-/// [webFonts] à `false` dans les tests (pas de réseau) : la police du système est utilisée.
+/// [webFonts] (polices embarquées) à `false` dans les tests : la police de test est utilisée.
 ThemeData blasaTheme({
   Brightness brightness = Brightness.light,
   Locale locale = const Locale('fr'),
@@ -68,10 +67,11 @@ TextTheme _textTheme(BlasaColors c, {required bool arabic, required bool webFont
   String? title, body;
   List<String>? titleFallback, bodyFallback;
   if (webFonts) {
-    final latinTitle = GoogleFonts.bricolageGrotesque().fontFamily!;
-    final latinBody = GoogleFonts.inter().fontFamily!;
-    final arTitle = GoogleFonts.notoKufiArabic().fontFamily!;
-    final arBody = GoogleFonts.ibmPlexSansArabic().fontFamily!;
+    // Polices embarquées dans le package (licence OFL, voir assets/fonts/licences).
+    const latinTitle = 'packages/taxi_ui/Bricolage Grotesque';
+    const latinBody = 'packages/taxi_ui/Inter';
+    const arTitle = 'packages/taxi_ui/Noto Kufi Arabic';
+    const arBody = 'packages/taxi_ui/IBM Plex Sans Arabic';
     title = arabic ? arTitle : latinTitle;
     body = arabic ? arBody : latinBody;
     titleFallback = [arabic ? latinTitle : arTitle];
@@ -86,6 +86,7 @@ TextTheme _textTheme(BlasaColors c, {required bool arabic, required bool webFont
         fontSize: size,
         height: lineRatio * k,
         fontWeight: weight,
+        fontVariations: [FontVariation('wght', weight.value.toDouble())],
         letterSpacing: arabic ? 0 : -0.02 * size,
         color: c.text,
       );
@@ -96,6 +97,7 @@ TextTheme _textTheme(BlasaColors c, {required bool arabic, required bool webFont
         fontSize: size,
         height: lineRatio * k,
         fontWeight: weight,
+        fontVariations: [FontVariation('wght', weight.value.toDouble())],
         letterSpacing: arabic ? 0 : spacingEm * size,
         color: c.text,
       );
