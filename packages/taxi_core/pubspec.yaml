@@ -1,6 +1,7 @@
 name: taxi_core
 description: "Code commun aux applications client et chauffeur."
 version: 0.0.1
+publish_to: none
 homepage:
 
 environment:
@@ -16,6 +17,8 @@ dependencies:
   latlong2: ^0.10.1
   socket_io_client: ^3.1.6
   uuid: ^4.7.0
+  taxi_ui:
+    path: ../taxi_ui
 
 dev_dependencies:
   flutter_test:

@@ -3,41 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:taxi_ui/taxi_ui.dart';
 
 import 'messages.dart';
 import 'models.dart';
 import 'session.dart';
 
-/// Bleu et jaune de la signalisation routière, lisibles en plein soleil.
-abstract final class TaxiColors {
-  static const blue = Color(0xFF0B4A8F);
-  static const yellow = Color(0xFFFFC72C);
-  static const green = Color(0xFF12723F);
-  static const red = Color(0xFFB3261E);
-  static const ink = Color(0xFF15202B);
-  static const muted = Color(0xFF55616D);
-}
-
-ThemeData taxiTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: TaxiColors.blue,
-    primary: TaxiColors.blue,
-    error: TaxiColors.red,
-    surface: Colors.white,
-  );
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
-  return ThemeData(
-    colorScheme: scheme,
-    scaffoldBackgroundColor: Colors.white,
-    appBarTheme: const AppBarTheme(backgroundColor: TaxiColors.blue, foregroundColor: Colors.white),
-    filledButtonTheme:
-        FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(64, 52), shape: shape)),
-    outlinedButtonTheme:
-        OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(64, 52), shape: shape)),
-    inputDecorationTheme: InputDecorationTheme(border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-  );
-}
+/// Thème des deux applications : clair ou sombre, selon [brightness].
+ThemeData taxiTheme({Brightness brightness = Brightness.light, Locale locale = const Locale('fr')}) =>
+    blasaTheme(brightness: brightness, locale: locale);
 
 /// Exécute une action et affiche l'erreur éventuelle ; renvoie `true` si elle a réussi.
 Future<bool> attempt(BuildContext context, Future<void> Function() action) async {
@@ -53,45 +27,25 @@ Future<bool> attempt(BuildContext context, Future<void> Function() action) async
   }
 }
 
-/// Bouton qui se bloque pendant l'action, pour éviter les doubles appuis.
-class ActionButton extends StatefulWidget {
-  const ActionButton(this.label, {super.key, required this.onPressed, this.color, this.outlined = false, this.height});
+/// Bouton Blasa qui se bloque pendant l'action et affiche l'erreur éventuelle.
+class ActionButton extends StatelessWidget {
+  const ActionButton(this.label,
+      {super.key, required this.onPressed, this.kind = BlasaButtonKind.primary, this.height, this.icon});
 
   final String label;
   final Future<void> Function()? onPressed;
-  final Color? color;
-  final bool outlined;
+  final BlasaButtonKind kind;
   final double? height;
+  final IconData? icon;
 
   @override
-  State<ActionButton> createState() => _ActionButtonState();
-}
-
-class _ActionButtonState extends State<ActionButton> {
-  bool _busy = false;
-
-  Future<void> _run() async {
-    setState(() => _busy = true);
-    await attempt(context, widget.onPressed!);
-    if (mounted) setState(() => _busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final onPressed = widget.onPressed == null || _busy ? null : _run;
-    final size = widget.height == null ? null : Size.fromHeight(widget.height!);
-    final text = widget.height == null ? null : const TextStyle(fontSize: 22, fontWeight: FontWeight.w700);
-    final child = Text(widget.label, textAlign: TextAlign.center);
-    return widget.outlined
-        ? OutlinedButton(
-            onPressed: onPressed,
-            style: OutlinedButton.styleFrom(foregroundColor: widget.color, minimumSize: size, textStyle: text),
-            child: child)
-        : FilledButton(
-            onPressed: onPressed,
-            style: FilledButton.styleFrom(backgroundColor: widget.color, minimumSize: size, textStyle: text),
-            child: child);
-  }
+  Widget build(BuildContext context) => BlasaButton(
+        label,
+        kind: kind,
+        height: height,
+        icon: icon,
+        onPressed: onPressed == null ? null : () => attempt(context, onPressed!),
+      );
 }
 
 /// Reconstruit son contenu chaque seconde : décomptes et âge des positions.
@@ -124,16 +78,15 @@ class _EverySecondState extends State<EverySecond> {
 
 /// Bandeau d'information en haut d'écran (hors ligne, compte suspendu).
 class NoticeBar extends StatelessWidget {
-  const NoticeBar(this.text, {super.key, this.color = TaxiColors.ink});
+  const NoticeBar(this.text, {super.key, this.tone = BlasaTone.warning, this.icon = Icons.cloud_off_rounded});
   final String text;
-  final Color color;
+  final BlasaTone tone;
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        color: color,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Text(text, style: const TextStyle(color: Colors.white)),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(blasaEdge, 8, blasaEdge, 0),
+        child: DarkBanner(text, icon: icon, tone: tone),
       );
 }
 
@@ -168,92 +121,129 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Form(
-                  key: _form,
-                  child: AutofillGroup(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-                      Text(widget.title,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineMedium
-                              ?.copyWith(fontWeight: FontWeight.w800, color: TaxiColors.blue)),
-                      if (_creating)
-                        TextFormField(
-                          controller: _name,
-                          decoration: const InputDecoration(labelText: 'Nom affiché'),
-                          validator: (v) => (v ?? '').trim().length < 2 ? 'Indiquez votre nom' : null,
-                        ),
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(blasaEdge + 4),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Form(
+                key: _form,
+                child: AutofillGroup(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+                    const Align(alignment: AlignmentDirectional.centerStart, child: BlasaMark(height: 56)),
+                    Text(widget.title, style: text.displayMedium),
+                    Text(_creating ? 'Crée ton compte en 30 secondes.' : 'Content de te revoir.',
+                        style: text.bodyLarge?.copyWith(color: context.colors.muted)),
+                    if (_creating)
                       TextFormField(
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [AutofillHints.email],
-                        decoration: const InputDecoration(labelText: 'Adresse e-mail'),
-                        validator: (v) => (v ?? '').contains('@') ? null : 'Adresse incomplète',
+                        controller: _name,
+                        decoration: const InputDecoration(labelText: 'Ton prénom'),
+                        validator: (v) => (v ?? '').trim().length < 2 ? 'Indique ton prénom' : null,
                       ),
-                      TextFormField(
-                        controller: _password,
-                        obscureText: true,
-                        autofillHints: [_creating ? AutofillHints.newPassword : AutofillHints.password],
-                        decoration: const InputDecoration(labelText: 'Mot de passe'),
-                        validator: (v) => _creating && (v ?? '').length < 8 ? '8 caractères au minimum' : null,
-                      ),
-                      ActionButton(_creating ? 'Créer mon compte' : 'Se connecter', onPressed: _submit),
-                      TextButton(
-                        onPressed: () => setState(() => _creating = !_creating),
-                        child: Text(_creating ? 'J’ai déjà un compte' : 'Créer un compte'),
-                      ),
-                    ]),
-                  ),
+                    TextFormField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(labelText: 'Adresse e-mail'),
+                      validator: (v) => (v ?? '').contains('@') ? null : 'Adresse incomplète',
+                    ),
+                    TextFormField(
+                      controller: _password,
+                      obscureText: true,
+                      autofillHints: [_creating ? AutofillHints.newPassword : AutofillHints.password],
+                      decoration: const InputDecoration(labelText: 'Mot de passe'),
+                      validator: (v) => _creating && (v ?? '').length < 8 ? '8 caractères au minimum' : null,
+                    ),
+                    ActionButton(_creating ? 'Créer mon compte' : 'Se connecter', onPressed: _submit),
+                    BlasaButton(_creating ? 'J’ai déjà un compte' : 'Créer un compte',
+                        kind: BlasaButtonKind.ghost, onPressed: () => setState(() => _creating = !_creating)),
+                  ]),
                 ),
               ),
             ),
           ),
         ),
-      );
-}
-
-/// Pastille de carte : point de départ, d'arrivée ou taxi.
-Marker mapPin(LatLng at, IconData icon, Color color, String label) => Marker(
-      point: at,
-      width: 40,
-      height: 40,
-      child: Semantics(
-        label: label,
-        child: Container(
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black38)],
-          ),
-          child: Icon(icon, size: 20, color: color == TaxiColors.yellow ? TaxiColors.ink : Colors.white),
-        ),
       ),
     );
+  }
+}
+
+/// Ce que représente une pastille de carte.
+enum TaxiPin { me, pickup, dropoff, taxi }
+
+/// Pastille de carte aux couleurs de la charte : taxi safran, ma position en violet, arrivée en épingle violette.
+Marker mapPin(LatLng at, TaxiPin kind, String label) {
+  const ink = BlasaPalette.encre;
+  final (double size, Widget child) = switch (kind) {
+    TaxiPin.me => (
+        24.0,
+        Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: BlasaPalette.violet,
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const [BoxShadow(blurRadius: 8, color: Color(0x665B2EFF))],
+          ),
+        ),
+      ),
+    TaxiPin.pickup => (
+        20.0,
+        Container(decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, border: Border.all(color: ink, width: 4))),
+      ),
+    TaxiPin.dropoff => (
+        30.0,
+        Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: BlasaPalette.violet,
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const [BoxShadow(blurRadius: 6, color: Color(0x330D0E18))],
+          ),
+          child: Center(child: Container(width: 9, height: 9, decoration: const BoxDecoration(shape: BoxShape.circle, color: BlasaPalette.safran))),
+        ),
+      ),
+    TaxiPin.taxi => (
+        34.0,
+        Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: BlasaPalette.safran,
+            border: Border.all(color: ink, width: 2.5),
+            boxShadow: const [BoxShadow(blurRadius: 8, color: Color(0x330D0E18), offset: Offset(0, 3))],
+          ),
+          child: const Icon(Icons.local_taxi_outlined, size: 19, color: ink),
+        ),
+      ),
+  };
+  return Marker(point: at, width: size, height: size, child: Semantics(label: label, child: child));
+}
 
 class TaxiMap extends StatelessWidget {
-  const TaxiMap({super.key, required this.lines, required this.markers, this.onTap, this.controller});
+  const TaxiMap({super.key, required this.lines, required this.markers, this.onTap, this.controller, this.stale = false});
 
   final List<TaxiLine> lines;
   final List<Marker> markers;
   final void Function(LatLng)? onTap;
   final MapController? controller;
 
+  /// Position du taxi trop ancienne : toute la carte passe en gris à 55 %.
+  final bool stale;
+
   @override
   Widget build(BuildContext context) {
     final points = [for (final l in lines) ...l.path];
-    return FlutterMap(
+    final c = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final map = FlutterMap(
       // Nouvelle ville ou nouvelle ligne : la carte se recadre dessus.
       key: ValueKey(lines.map((l) => l.id).join()),
       mapController: controller,
       options: MapOptions(
+        backgroundColor: dark ? const Color(0xFF121423) : const Color(0xFFECE2CF),
         initialCenter: const LatLng(33.985, -6.86),
         initialZoom: 12.5,
         initialCameraFit: points.length < 2
@@ -265,20 +255,27 @@ class TaxiMap extends StatelessWidget {
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'ma.taxia.app',
+          // Fond sombre : on inverse les tuiles claires, faute de style maison.
+          tileBuilder: dark
+              ? (context, tile, _) => ColorFiltered(
+                    colorFilter: const ColorFilter.matrix(<double>[
+                      -0.9, 0, 0, 0, 255, 0, -0.9, 0, 0, 255, 0, 0, -0.9, 0, 255, 0, 0, 0, 1, 0,
+                    ]),
+                    child: tile,
+                  )
+              : null,
         ),
         PolylineLayer(polylines: [
-          for (final l in lines)
-            Polyline(points: l.path, color: TaxiColors.blue, strokeWidth: 5, borderColor: Colors.white, borderStrokeWidth: 2),
+          for (final l in lines) Polyline(points: l.path, color: c.text, strokeWidth: 9, strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round),
         ]),
         CircleLayer(circles: [
           for (final l in lines)
-            for (final s in l.stops)
-              CircleMarker(
-                  point: s.at, radius: 5, color: Colors.white, borderColor: TaxiColors.blue, borderStrokeWidth: 3),
+            for (final s in l.stops) CircleMarker(point: s.at, radius: 5, color: Colors.white, borderColor: c.text, borderStrokeWidth: 3),
         ]),
         MarkerLayer(markers: markers),
         SimpleAttributionLayer.singleLink(text: '© OpenStreetMap'),
       ],
     );
+    return stale ? Opacity(opacity: 0.55, child: ColorFiltered(colorFilter: const ColorFilter.mode(Colors.grey, BlendMode.saturation), child: map)) : map;
   }
 }

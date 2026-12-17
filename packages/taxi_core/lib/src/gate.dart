@@ -46,7 +46,7 @@ class _AppGateState extends State<AppGate> {
                   padding: const EdgeInsets.all(24),
                   child: Column(mainAxisSize: MainAxisSize.min, spacing: 16, children: [
                     Text(errorText(_error!), textAlign: TextAlign.center),
-                    FilledButton(onPressed: _restore, child: const Text('Réessayer')),
+                    ActionButton('Réessayer', onPressed: _restore),
                   ]),
                 ),
               ),
