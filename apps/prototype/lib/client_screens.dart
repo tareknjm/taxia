@@ -11,8 +11,10 @@ const _gTrip = ('Le trajet', 'الرحلة');
 const _gEnd = ('Fin de trajet', 'نهاية الرحلة');
 const _gAccount = ('Compte et aide', 'الحساب والمساعدة');
 
-Widget _map(BuildContext c, {bool me = true, bool route = false, bool taxis = false, double? taxiAt, bool zoomed = false}) => MockMap(
+Widget _map(BuildContext c, {bool me = true, bool route = false, bool taxis = false, double? taxiAt, bool zoomed = false, bool stale = false, (double, double)? traveled}) => MockMap(
       zoomed: zoomed,
+      stale: stale,
+      traveled: traveled,
       marks: [
         if (route) ...[
           MapMark.onLine(MarkKind.pickup, 0.22, label: 'Agdal'),
@@ -51,9 +53,9 @@ Widget _otp(BuildContext c, {required bool error}) {
   return PScaffold(
     title: c.t('Vérification', 'التحقق'),
     body: PBody([
-      Text(c.t('Entrez le code reçu par SMS', 'أدخل الرمز الذي وصلك برسالة نصية'), style: text.headlineSmall),
+      Text(c.t('Entre le code reçu par SMS', 'أدخل الرمز الذي وصلك برسالة نصية'), style: text.headlineSmall),
       Text('+212 6 12 34 56 78', style: text.bodyLarge?.copyWith(color: cc.muted), textDirection: TextDirection.ltr),
-      if (error) StatusBanner(c.t('Code incorrect. Il vous reste 2 essais.', 'الرمز غير صحيح. بقيت لك محاولتان.'), tone: BlasaTone.danger),
+      if (error) StatusBanner(c.t('Code incorrect. Il te reste 2 essais.', 'الرمز غير صحيح. بقيت لك محاولتان.'), tone: BlasaTone.danger),
       Directionality(
         textDirection: TextDirection.ltr,
         child: Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 8, children: [
@@ -91,22 +93,25 @@ Widget _requesting(BuildContext c) => MapSheet(
           ),
         ]),
         const DriverRow(),
+        CashBanner(c.t('Tu paies 16 MAD en espèces, à bord.', 'تدفع 16 د.م. نقدًا داخل السيارة.')),
         BlasaButton(c.t('Annuler la demande', 'إلغاء الطلب'), kind: BlasaButtonKind.ghost, onPressed: () => c.go('c.cancel_request')),
       ]),
     );
 
-Widget _accepted(BuildContext c, {double at = 0.4, String? banner, BlasaTone tone = BlasaTone.success, String? eta, String? action, String? actionTo}) {
+Widget _accepted(BuildContext c, {double at = 0.4, String? banner, BlasaTone tone = BlasaTone.success, String? eta, String? action, String? actionTo, bool stale = false}) {
   final text = Theme.of(c).textTheme;
   return MapSheet(
-    map: _map(c, route: true, taxiAt: at, zoomed: true),
+    map: _map(c, route: true, taxiAt: at, zoomed: true, stale: stale),
     leading: _bar(c),
+    shield: ShieldButton(tooltip: c.t('Sécurité', 'الأمان'), onPressed: () => c.go('c.sos')),
     banner: banner == null ? null : StatusBanner(banner, tone: tone, actionLabel: action, onAction: actionTo == null ? null : () async => c.go(actionTo)),
     sheet: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
       Text(eta ?? c.t('Hassan arrive dans 4 min', 'حسن يصل خلال 4 دقائق'), style: text.titleLarge),
       const DriverRow(),
+      CashBanner(c.t('Tu paies 16 MAD en espèces à Hassan, à bord.', 'تدفع 16 د.م. نقدًا لحسن داخل السيارة.')),
       Row(spacing: 12, children: [
-        Expanded(child: BlasaButton(c.t('Appeler', 'اتصال'), kind: BlasaButtonKind.secondary, icon: Icons.call_rounded, compact: true, onPressed: () {})),
-        Expanded(child: BlasaButton(c.t('Annuler', 'إلغاء'), kind: BlasaButtonKind.ghost, compact: true, onPressed: () => c.go('c.cancel_trip'))),
+        Expanded(child: BlasaButton(c.t('Appeler', 'اتصال'), kind: BlasaButtonKind.secondary, icon: Icons.call_rounded, onPressed: () {})),
+        Expanded(child: BlasaButton(c.t('Annuler', 'إلغاء'), kind: BlasaButtonKind.dangerGhost, onPressed: () => c.go('c.cancel_trip'))),
       ]),
     ]),
   );
@@ -124,7 +129,7 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
           child: Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 20, children: [
             const BlasaMark(height: 96, color: Colors.white),
             Text('Blasa', style: text.displayMedium?.copyWith(color: Colors.white)),
-            Text(c.t('Votre place, sur la ligne', 'مقعدك على الخط'), style: text.bodyLarge?.copyWith(color: const Color(0xFFC8D3DF))),
+            Text(c.t('Ta place, sur la ligne', 'مقعدك على الخط'), style: text.bodyLarge?.copyWith(color: const Color(0xFFC8D3DF))),
           ]),
         ),
       ),
@@ -137,10 +142,10 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
             const SizedBox(height: 24),
             const Center(child: BlasaMark(height: 56)),
             const SizedBox(height: 8),
-            Text('Choisissez votre langue\nاختر لغتك', style: Theme.of(c).textTheme.headlineSmall, textAlign: TextAlign.center),
+            Text('Choisis ta langue\nاختر لغتك', style: Theme.of(c).textTheme.headlineSmall, textAlign: TextAlign.center),
             ChoiceTile(title: 'Français', selected: !ar, onTap: () { set(false); Proto.of(c).setArabic(false); }),
             ChoiceTile(title: 'العربية', selected: ar, onTap: () { set(true); Proto.of(c).setArabic(true); }),
-            Note(c.t('Vous pourrez la changer dans le compte.', 'يمكنك تغييرها لاحقًا من الحساب.')),
+            Note(c.t('Tu pourras la changer dans ton compte.', 'يمكنك تغييرها لاحقًا من الحساب.')),
           ]),
           bottom: BlasaButton(c.t('Continuer', 'متابعة'), onPressed: () => c.go('c.welcome')),
         ));
@@ -156,9 +161,9 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
       body: PBody(spacing: 28, [
         const SizedBox(height: 16),
         Text(c.t('Un grand taxi pour tous', 'طاكسي كبير للجميع'), style: text.displayMedium),
-        point(Icons.alt_route_rounded, c.t('Un taxi sur votre ligne', 'سيارة على خطّك'), c.t('Réservez une place, pas toute la voiture.', 'احجز مقعدًا لا السيارة كلها.')),
-        point(Icons.payments_outlined, c.t('Payez à bord, en espèces', 'ادفع نقدًا داخل السيارة'), c.t('Le prix est affiché avant de demander.', 'السعر يظهر قبل الطلب.')),
-        point(Icons.my_location_rounded, c.t('Suivez-le en direct', 'تابعها مباشرة'), c.t('Vous voyez le taxi arriver sur la carte.', 'ترى السيارة وهي تقترب على الخريطة.')),
+        point(Icons.alt_route_rounded, c.t('Un taxi sur ta ligne', 'سيارة على خطّك'), c.t('Réserve une place, pas toute la voiture.', 'احجز مقعدًا لا السيارة كلها.')),
+        point(Icons.payments_outlined, c.t('Paie à bord, en espèces', 'ادفع نقدًا داخل السيارة'), c.t('Le prix est affiché avant de demander.', 'السعر يظهر قبل الطلب.')),
+        point(Icons.my_location_rounded, c.t('Suis-le en direct', 'تابعها مباشرة'), c.t('Tu vois le taxi arriver sur la carte.', 'ترى السيارة وهي تقترب على الخريطة.')),
       ]),
       bottom: Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
         BlasaButton(c.t('Commencer', 'ابدأ'), onPressed: () => c.go('c.phone')),
@@ -167,37 +172,37 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
     );
   }),
   ProtoScreen('c.phone', _gStart, ('Numéro de téléphone', 'رقم الهاتف'), (c) => PScaffold(
-        title: c.t('Votre numéro', 'رقمك'),
+        title: c.t('Ton numéro', 'رقمك'),
         body: PBody([
-          Text(c.t('Entrez votre numéro de téléphone', 'أدخل رقم هاتفك'), style: Theme.of(c).textTheme.headlineSmall),
+          Text(c.t('Entre ton numéro de téléphone', 'أدخل رقم هاتفك'), style: Theme.of(c).textTheme.headlineSmall),
           BlasaField(label: c.t('Téléphone', 'الهاتف'), hint: '6 12 34 56 78', keyboardType: TextInputType.phone, prefixIcon: Icons.phone_outlined),
-          Note(c.t('Nous envoyons un code par SMS. Votre numéro n\'est montré qu\'au chauffeur de votre trajet.', 'نرسل رمزًا برسالة نصية. لا يظهر رقمك إلا لسائق رحلتك.')),
+          Note(c.t('On t\'envoie un code par SMS. Ton numéro n\'est montré qu\'au chauffeur de ton trajet.', 'نرسل رمزًا برسالة نصية. لا يظهر رقمك إلا لسائق رحلتك.')),
         ]),
         bottom: BlasaButton(c.t('Recevoir le code', 'استلام الرمز'), onPressed: () => c.go('c.otp')),
       )),
   ProtoScreen('c.otp', _gStart, ('Code SMS', 'رمز الرسالة'), (c) => _otp(c, error: false), next: const [('Code faux', 'رمز خاطئ', 'c.otp_error')]),
   ProtoScreen('c.otp_error', _gStart, ('Code SMS faux', 'رمز خاطئ'), (c) => _otp(c, error: true)),
-  ProtoScreen('c.name', _gStart, ('Votre prénom', 'اسمك'), (c) => PScaffold(
-        title: c.t('Votre prénom', 'اسمك'),
+  ProtoScreen('c.name', _gStart, ('Ton prénom', 'اسمك'), (c) => PScaffold(
+        title: c.t('Ton prénom', 'اسمك'),
         body: PBody([
-          Text(c.t('Comment vous appelez-vous ?', 'ما اسمك؟'), style: Theme.of(c).textTheme.headlineSmall),
+          Text(c.t('Comment t\'appelles-tu ?', 'ما اسمك؟'), style: Theme.of(c).textTheme.headlineSmall),
           BlasaField(label: c.t('Prénom', 'الاسم'), hint: 'Salma', prefixIcon: Icons.person_outline_rounded),
-          Note(c.t('Le chauffeur verra seulement votre prénom.', 'سيرى السائق اسمك الأول فقط.')),
+          Note(c.t('Le chauffeur verra seulement ton prénom.', 'سيرى السائق اسمك الأول فقط.')),
         ]),
         bottom: BlasaButton(c.t('Continuer', 'متابعة'), onPressed: () => c.go('c.perm_loc')),
       )),
   ProtoScreen('c.perm_loc', _gStart, ('Autoriser la position', 'السماح بالموقع'), (c) => ResultScreen(
         icon: Icons.location_on_rounded,
-        title: c.t('Où êtes-vous ?', 'أين أنت؟'),
-        message: c.t('Blasa utilise votre position pour trouver les taxis proches. Le chauffeur ne la voit qu\'après votre réservation.', 'تستخدم بلاصة موقعك للعثور على السيارات القريبة. لا يراه السائق إلا بعد حجزك.'),
+        title: c.t('Où es-tu ?', 'أين أنت؟'),
+        message: c.t('Blasa utilise ta position pour trouver les taxis proches. Le chauffeur ne la voit qu\'après ta réservation.', 'تستخدم بلاصة موقعك للعثور على السيارات القريبة. لا يراه السائق إلا بعد حجزك.'),
         tone: BlasaTone.info,
         primary: (c.t('Autoriser la position', 'السماح بالموقع'), 'c.perm_notif'),
         secondary: (c.t('Plus tard', 'لاحقًا'), 'c.perm_notif'),
       )),
   ProtoScreen('c.perm_notif', _gStart, ('Autoriser les notifications', 'السماح بالإشعارات'), (c) => ResultScreen(
         icon: Icons.notifications_active_rounded,
-        title: c.t('Sachez quand le taxi arrive', 'اعرف متى تصل السيارة'),
-        message: c.t('Une notification vous prévient quand le chauffeur accepte et quand il est devant vous.', 'يصلك إشعار عندما يقبل السائق وعندما يصبح أمامك.'),
+        title: c.t('Sache quand le taxi arrive', 'اعرف متى تصل السيارة'),
+        message: c.t('Une notification te prévient quand le chauffeur accepte et quand il est devant toi.', 'يصلك إشعار عندما يقبل السائق وعندما يصبح أمامك.'),
         tone: BlasaTone.warning,
         primary: (c.t('Activer les notifications', 'تفعيل الإشعارات'), 'c.home'),
         secondary: (c.t('Plus tard', 'لاحقًا'), 'c.home'),
@@ -210,7 +215,7 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
         leading: MapButton(icon: Icons.menu_rounded, tooltip: c.t('Menu', 'القائمة'), to: 'c.account'),
         trailing: MapButton(icon: Icons.my_location_rounded, tooltip: c.t('Ma position', 'موقعي')),
         sheet: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-          Text(c.t('Où allez-vous ?', 'إلى أين تذهب؟'), style: Theme.of(c).textTheme.headlineSmall),
+          Text(c.t('Où vas-tu ?', 'إلى أين تذهب؟'), style: Theme.of(c).textTheme.headlineSmall),
           SurfaceCard(
             onTap: () => c.go('c.search'),
             child: Row(spacing: 12, children: [
@@ -223,11 +228,11 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
         ]),
       ), next: const [('Aucun taxi proche', 'لا سيارة قريبة', 'c.options_empty')]),
   ProtoScreen('c.search', _gSearch, ('Choisir l\'arrivée', 'اختيار الوجهة'), (c) => PScaffold(
-        title: c.t('Votre trajet', 'رحلتك'),
+        title: c.t('Ton trajet', 'رحلتك'),
         body: PBody([
           BlasaField(label: c.t('Départ', 'المغادرة'), hint: 'Agdal', prefixIcon: Icons.my_location_rounded),
-          BlasaField(label: c.t('Arrivée', 'الوصول'), hint: c.t('Où allez-vous ?', 'إلى أين؟'), prefixIcon: Icons.search_rounded),
-          Section(c.t('Arrêts sur votre ligne', 'محطات على خطّك')),
+          BlasaField(label: c.t('Arrivée', 'الوصول'), hint: c.t('Où vas-tu ?', 'إلى أين؟'), prefixIcon: Icons.search_rounded),
+          Section(c.t('Arrêts sur ta ligne', 'محطات على خطّك')),
           RowTile(icon: Icons.place_outlined, title: 'Hay Riad', subtitle: c.t('Ligne 7 · direct', 'الخط 7 · مباشر'), to: 'c.options_loading'),
           RowTile(icon: Icons.place_outlined, title: 'Souissi', subtitle: c.t('Ligne 7 · avec arrêts', 'الخط 7 · مع توقفات'), to: 'c.options_loading'),
           RowTile(icon: Icons.place_outlined, title: 'Océan', subtitle: c.t('Ligne 3 · direct', 'الخط 3 · مباشر'), to: 'c.options_loading'),
@@ -258,7 +263,7 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
         sheet: EmptyState(
           icon: Icons.local_taxi_rounded,
           title: c.t('Aucun taxi pour l\'instant', 'لا توجد سيارة حاليًا'),
-          message: c.t('Réessayez dans quelques minutes.', 'حاول مجددًا بعد دقائق.'),
+          message: c.t('Réessaie dans quelques minutes.', 'حاول مجددًا بعد دقائق.'),
           actionLabel: c.t('Réessayer', 'إعادة المحاولة'),
           onAction: () async => c.go('c.options_loading'),
         ),
@@ -269,24 +274,21 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
           const TripRoute(from: 'Agdal', to: 'Hay Riad'),
           const SizedBox(height: 8),
           SeatStepper(value: n, onChanged: set, max: 4, label: pax(c, n), decrementLabel: c.t('Moins', 'أقل'), incrementLabel: c.t('Plus', 'أكثر')),
-          SurfaceCard(child: Column(spacing: 8, children: [
-            Figure(c.t('Prix par place', 'سعر المقعد'), dh(c, 8)),
-            Figure(c.t('Total à payer', 'المجموع'), dh(c, 8 * n), strong: true),
-          ])),
-          Note(c.t('Paiement en espèces au chauffeur, à bord.', 'الدفع نقدًا للسائق داخل السيارة.'), icon: Icons.payments_outlined),
+          HeroAmount(dh(c, 8 * n), caption: c.t('Prix fixe, affiché avant ta demande', 'سعر ثابت، معروض قبل طلبك')),
+          Figure(c.t('Prix par place', 'سعر المقعد'), dh(c, 8)),
+          CashBanner(c.t('Tu paies en espèces au chauffeur, à bord.', 'تدفع نقدًا للسائق داخل السيارة.')),
         ]),
         bottom: BlasaButton(c.t('Continuer', 'متابعة'), onPressed: () => c.go('c.confirm')),
       ))),
   ProtoScreen('c.confirm', _gSearch, ('Récapitulatif', 'الملخص'), (c) => PScaffold(
-        title: c.t('Vérifiez votre demande', 'راجع طلبك'),
+        title: c.t('Vérifie ta demande', 'راجع طلبك'),
         body: PBody([
           const SurfaceCard(child: TripRoute(from: 'Agdal', to: 'Hay Riad')),
           const SurfaceCard(child: DriverRow()),
-          SurfaceCard(child: Column(spacing: 8, children: [
-            Figure(c.t('Places', 'المقاعد'), pax(c, 2)),
-            Figure(c.t('Arrivée du taxi', 'وصول السيارة'), c.t('dans 5 min', 'خلال 5 دقائق')),
-            Figure(c.t('Total en espèces', 'المجموع نقدًا'), dh(c, 16), strong: true),
-          ])),
+          Figure(c.t('Places', 'المقاعد'), pax(c, 2)),
+          Figure(c.t('Arrivée du taxi', 'وصول السيارة'), c.t('dans 5 min', 'خلال 5 دقائق')),
+          HeroAmount(dh(c, 16), caption: c.t('Prix fixe, affiché avant ta demande', 'سعر ثابت، معروض قبل طلبك')),
+          CashBanner(c.t('Tu paies en espèces au chauffeur, à bord.', 'تدفع نقدًا للسائق داخل السيارة.')),
         ]),
         bottom: Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
           BlasaButton(c.t('Demander ma place', 'اطلب مقعدي'), onPressed: () async => c.go('c.requesting')),
@@ -303,14 +305,14 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
   ProtoScreen('c.cancel_request', _gTrip, ('Annuler la demande ?', 'إلغاء الطلب؟'), (c) => DialogScreen(
         under: _requesting(c),
         title: c.t('Annuler la demande ?', 'إلغاء الطلب؟'),
-        message: c.t('Vous pourrez en refaire une tout de suite.', 'يمكنك تقديم طلب آخر فورًا.'),
+        message: c.t('Tu pourras en refaire une tout de suite.', 'يمكنك تقديم طلب آخر فورًا.'),
         confirm: (c.t('Oui, annuler', 'نعم، ألغِ'), 'c.cancelled'),
         cancel: (c.t('Non, continuer', 'لا، تابع'), 'c.requesting'),
       )),
   ProtoScreen('c.refused', _gTrip, ('Demande refusée', 'الطلب مرفوض'), (c) => ResultScreen(
         icon: Icons.person_off_outlined,
         tone: BlasaTone.warning,
-        title: c.t('Hassan ne peut pas vous prendre', 'حسن لا يستطيع أخذك'),
+        title: c.t('Hassan ne peut pas te prendre', 'حسن لا يستطيع أخذك'),
         message: c.t('Aucun souci : d\'autres taxis sont proches.', 'لا مشكلة، توجد سيارات أخرى قريبة.'),
         primary: (c.t('Voir d\'autres taxis', 'عرض سيارات أخرى'), 'c.options'),
         secondary: (c.t('Retour à l\'accueil', 'العودة للرئيسية'), 'c.home'),
@@ -319,7 +321,7 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
         icon: Icons.timer_off_outlined,
         tone: BlasaTone.warning,
         title: c.t('Hassan n\'a pas répondu', 'حسن لم يرد'),
-        message: c.t('Il était peut-être occupé. Essayez un autre taxi.', 'ربما كان مشغولًا. جرّب سيارة أخرى.'),
+        message: c.t('Il était peut-être occupé. Essaie un autre taxi.', 'ربما كان مشغولًا. جرّب سيارة أخرى.'),
         primary: (c.t('Voir d\'autres taxis', 'عرض سيارات أخرى'), 'c.options'),
         secondary: (c.t('Retour à l\'accueil', 'العودة للرئيسية'), 'c.home'),
       )),
@@ -329,13 +331,14 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
         message: c.t('Rien n\'est à payer.', 'لا شيء مستحق.'),
         primary: (c.t('Retour à l\'accueil', 'العودة للرئيسية'), 'c.home'),
       )),
-  ProtoScreen('c.accepted', _gTrip, ('Demande acceptée', 'تم قبول الطلب'), (c) => _accepted(c, at: 0.4, banner: c.t('Hassan a accepté votre demande', 'حسن قبل طلبك')),
+  ProtoScreen('c.accepted', _gTrip, ('Demande acceptée', 'تم قبول الطلب'), (c) => _accepted(c, at: 0.4, banner: c.t('Hassan a accepté ta demande', 'حسن قبل طلبك')),
       next: const [('Le taxi approche', 'السيارة تقترب', 'c.approach')]),
   ProtoScreen('c.approach', _gTrip, ('Le taxi approche', 'السيارة تقترب'), (c) => _accepted(c, at: 0.14, eta: c.t('Hassan est à 1 min', 'حسن على بعد دقيقة')),
       next: const [
         ('Il est arrivé', 'وصلت السيارة', 'c.arrived'),
         ('Coupure réseau', 'انقطاع الشبكة', 'c.approach_offline'),
         ('Position ancienne', 'موقع قديم', 'c.approach_stale'),
+        ('Panne en plein écran', 'انقطاع بشاشة كاملة', 'c.outage'),
       ]),
   ProtoScreen('c.approach_offline', _gTrip, ('Hors ligne', 'بلا اتصال'), (c) => _accepted(c,
       at: 0.14,
@@ -349,11 +352,20 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
       eta: c.t('Hassan est à 1 min', 'حسن على بعد دقيقة'),
       banner: c.t('Position ancienne : le taxi ne répond plus.', 'موقع قديم: السيارة لا تستجيب.'),
       tone: BlasaTone.danger,
+      stale: true,
       action: c.t('Appeler Hassan', 'الاتصال بحسن'))),
+  ProtoScreen('c.outage', _gTrip, ('Panne de réseau', 'انقطاع الشبكة'), (c) => ResultScreen(
+        icon: Icons.wifi_off_rounded,
+        tone: BlasaTone.warning,
+        title: c.t('Tu es hors ligne', 'أنت غير متصل'),
+        message: c.t('Ta place et ton prix restent les mêmes. On se reconnecte dès que possible.', 'مقعدك وسعرك لا يتغيران. نعيد الاتصال في أقرب وقت.'),
+        primary: (c.t('Réessayer', 'إعادة المحاولة'), 'c.approach'),
+        secondary: (c.t('Appeler Hassan', 'الاتصال بحسن'), 'c.approach'),
+      )),
   ProtoScreen('c.cancel_trip', _gTrip, ('Annuler le trajet ?', 'إلغاء الرحلة؟'), (c) => DialogScreen(
         under: _accepted(c),
         title: c.t('Annuler le trajet ?', 'إلغاء الرحلة؟'),
-        message: c.t('Hassan est déjà en route. Annuler souvent peut limiter vos réservations.', 'حسن في الطريق. كثرة الإلغاء قد تحدّ من حجوزاتك.'),
+        message: c.t('Hassan est déjà en route. Annuler souvent peut limiter tes réservations.', 'حسن في الطريق. كثرة الإلغاء قد تحدّ من حجوزاتك.'),
         confirm: (c.t('Oui, annuler', 'نعم، ألغِ'), 'c.cancelled'),
         cancel: (c.t('Non, continuer', 'لا، تابع'), 'c.accepted'),
       )),
@@ -362,30 +374,30 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
     return MapSheet(
       map: _map(c, route: true, taxiAt: 0.22, zoomed: true),
       leading: _bar(c),
-      banner: StatusBanner(c.t('Votre taxi est arrivé', 'وصلت سيارتك'), tone: BlasaTone.success),
+      banner: StatusBanner(c.t('Ton taxi est arrivé', 'وصلت سيارتك'), tone: BlasaTone.success),
       sheet: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-        Text(c.t('Vérifiez la plaque avant de monter', 'تحقق من اللوحة قبل الصعود'), style: text.titleLarge),
+        Text(c.t('Vérifie la plaque avant de monter', 'تحقق من اللوحة قبل الصعود'), style: text.titleLarge),
         const DriverRow(),
         Center(child: Text('12345-A-1', style: text.displayMedium, textDirection: TextDirection.ltr)),
-        Note(c.t('Le chauffeur confirme votre montée sur son téléphone.', 'يؤكد السائق صعودك على هاتفه.')),
+        Note(c.t('Le chauffeur confirme ta montée sur son téléphone.', 'يؤكد السائق صعودك على هاتفه.')),
       ]),
     );
-  }, next: const [('Vous êtes à bord', 'أنت على متنها', 'c.onboard')]),
+  }, next: const [('Tu es à bord', 'أنت على متنها', 'c.onboard')]),
   ProtoScreen('c.onboard', _gTrip, ('À bord', 'على متن السيارة'), (c) => MapSheet(
-        map: _map(c, route: true, taxiAt: 0.55, zoomed: true),
+        map: _map(c, route: true, taxiAt: 0.55, zoomed: true, traveled: (0.22, 0.55)),
         maxSheet: 0.5,
-        leading: MapButton(icon: Icons.shield_outlined, tooltip: c.t('Sécurité', 'الأمان'), to: 'c.sos'),
+        shield: ShieldButton(tooltip: c.t('Sécurité', 'الأمان'), onPressed: () => c.go('c.sos')),
         trailing: MapButton(icon: Icons.ios_share_rounded, tooltip: c.t('Partager', 'مشاركة'), to: 'c.share'),
         sheet: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
           Text(c.t('Arrivée à Hay Riad dans 12 min', 'الوصول إلى حي الرياض خلال 12 دقيقة'), style: Theme.of(c).textTheme.titleLarge),
           const TripRoute(from: 'Agdal', to: 'Hay Riad'),
-          Figure(c.t('À payer à bord', 'المبلغ المستحق'), dh(c, 16), strong: true),
+          CashBanner(c.t('À payer à bord : 16 MAD en espèces', 'المبلغ المستحق: 16 د.م. نقدًا')),
         ]),
       ), next: const [('Arrivée', 'الوصول', 'c.dropped')]),
   ProtoScreen('c.share', _gTrip, ('Partager le trajet', 'مشاركة الرحلة'), (c) => PScaffold(
         title: c.t('Partager mon trajet', 'مشاركة رحلتي'),
         body: PBody([
-          Text(c.t('Vos proches suivent le taxi en direct, sans application.', 'يتابع أقاربك السيارة مباشرة دون تطبيق.'), style: Theme.of(c).textTheme.bodyLarge),
+          Text(c.t('Tes proches suivent le taxi en direct, sans application.', 'يتابع أقاربك السيارة مباشرة دون تطبيق.'), style: Theme.of(c).textTheme.bodyLarge),
           ChoiceTile(title: 'Maman', subtitle: '+212 6 •• •• 21 09', selected: true, onTap: () {}, leading: const Avatar('M')),
           ChoiceTile(title: 'Yassine', subtitle: '+212 6 •• •• 80 14', selected: false, onTap: () {}, leading: const Avatar('Y')),
         ]),
@@ -394,7 +406,7 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
   ProtoScreen('c.sos', _gTrip, ('Alerte sécurité', 'تنبيه أمان'), (c) => PScaffold(
         title: c.t('Sécurité', 'الأمان'),
         body: PBody([
-          StatusBanner(c.t('En cas de danger, appelez la police en premier.', 'عند الخطر اتصل بالشرطة أولًا.'), tone: BlasaTone.danger),
+          StatusBanner(c.t('En cas de danger, appelle la police en premier.', 'عند الخطر اتصل بالشرطة أولًا.'), tone: BlasaTone.danger),
           BlasaButton(c.t('Appeler la police (19)', 'الاتصال بالشرطة (19)'), kind: BlasaButtonKind.danger, icon: Icons.call_rounded, onPressed: () {}),
           BlasaButton(c.t('Prévenir mes proches', 'تنبيه أقاربي'), kind: BlasaButtonKind.secondary, icon: Icons.group_outlined, onPressed: () => c.go('c.share')),
           BlasaButton(c.t('Prévenir le support Blasa', 'تنبيه دعم بلاصة'), kind: BlasaButtonKind.ghost, icon: Icons.support_agent_rounded, onPressed: () {}),
@@ -405,15 +417,15 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
   ProtoScreen('c.dropped', _gEnd, ('Arrivée', 'الوصول'), (c) => ResultScreen(
         icon: Icons.check_rounded,
         tone: BlasaTone.success,
-        title: c.t('Vous êtes arrivé', 'لقد وصلت'),
-        message: c.t('À payer en espèces à Hassan : 16 DH', 'المبلغ نقدًا لحسن: 16 درهمًا'),
+        title: c.t('Tu es arrivé', 'لقد وصلت'),
+        message: c.t('À payer en espèces à Hassan : 16 MAD', 'المبلغ نقدًا لحسن: 16 درهمًا'),
         primary: (c.t('Noter le trajet', 'قيّم الرحلة'), 'c.rating'),
         secondary: (c.t('Plus tard', 'لاحقًا'), 'c.home'),
       )),
   ProtoScreen('c.rating', _gEnd, ('Note', 'التقييم'), (c) => Local<int>(0, (c, n, set) {
         final tags = [c.t('Ponctuel', 'في الموعد'), c.t('Conduite douce', 'قيادة هادئة'), c.t('Voiture propre', 'سيارة نظيفة'), c.t('Aimable', 'لطيف')];
         return PScaffold(
-          title: c.t('Votre avis', 'رأيك'),
+          title: c.t('Ton avis', 'رأيك'),
           body: PBody(spacing: 20, [
             const DriverRow(),
             Text(c.t('Comment s\'est passé le trajet ?', 'كيف كانت الرحلة؟'), style: Theme.of(c).textTheme.headlineSmall, textAlign: TextAlign.center),
@@ -430,7 +442,7 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
         icon: Icons.favorite_rounded,
         tone: BlasaTone.success,
         title: c.t('Merci !', 'شكرًا!'),
-        message: c.t('Votre avis aide Hassan et les autres passagers.', 'رأيك يساعد حسن والركاب الآخرين.'),
+        message: c.t('Ton avis aide Hassan et les autres passagers.', 'رأيك يساعد حسن والركاب الآخرين.'),
         primary: (c.t('Retour à l\'accueil', 'العودة للرئيسية'), 'c.home'),
         secondary: (c.t('Signaler un problème', 'الإبلاغ عن مشكلة'), 'c.report'),
       )),
@@ -469,7 +481,7 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
           child: EmptyState(
             icon: Icons.route_rounded,
             title: c.t('Pas encore de trajet', 'لا توجد رحلات بعد'),
-            message: c.t('Vos trajets apparaîtront ici.', 'ستظهر رحلاتك هنا.'),
+            message: c.t('Tes trajets apparaîtront ici.', 'ستظهر رحلاتك هنا.'),
             actionLabel: c.t('Chercher un taxi', 'ابحث عن سيارة'),
             onAction: () async => c.go('c.home'),
           ),
@@ -508,7 +520,7 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
         icon: Icons.mark_email_read_outlined,
         tone: BlasaTone.success,
         title: c.t('Signalement reçu', 'وصلنا بلاغك'),
-        message: c.t('L\'équipe vous répond sous 24 h.', 'سيرد عليك الفريق خلال 24 ساعة.'),
+        message: c.t('L\'équipe te répond sous 24 h.', 'سيرد عليك الفريق خلال 24 ساعة.'),
         primary: (c.t('Retour à l\'accueil', 'العودة للرئيسية'), 'c.home'),
       )),
   ProtoScreen('c.language', _gAccount, ('Langue', 'اللغة'), (c) => Local<bool>(c.arabic, (c, ar, set) => PScaffold(
@@ -529,8 +541,8 @@ final List<ProtoScreen> clientScreens = <ProtoScreen>[
       ))),
   ProtoScreen('c.delete_account', _gAccount, ('Supprimer le compte', 'حذف الحساب'), (c) => DialogScreen(
         under: clientScreens.firstWhere((s) => s.id == 'c.settings').build(c),
-        title: c.t('Supprimer votre compte ?', 'حذف حسابك؟'),
-        message: c.t('Vos trajets et votre numéro seront effacés. Cette action est définitive.', 'ستُمحى رحلاتك ورقمك. لا يمكن التراجع.'),
+        title: c.t('Supprimer ton compte ?', 'حذف حسابك؟'),
+        message: c.t('Tes trajets et ton numéro seront effacés. Cette action est définitive.', 'ستُمحى رحلاتك ورقمك. لا يمكن التراجع.'),
         confirm: (c.t('Supprimer définitivement', 'حذف نهائي'), 'c.splash'),
         cancel: (c.t('Garder mon compte', 'الاحتفاظ بحسابي'), 'c.settings'),
       )),
