@@ -46,6 +46,18 @@ class _T {
 const _t = {
   'title': _T('Catalogue Blasa', 'دليل بلاصة'),
   'brand': _T('Marque', 'الهوية'),
+  'amount': _T('Prix et espèces', 'السعر والنقد'),
+  'pieces': _T('Autres composants', 'مكونات أخرى'),
+  'cash': _T('À encaisser à l’arrivée : 16 MAD en espèces', 'المبلغ المستحق عند الوصول: 16 د.م. نقدًا'),
+  'fixed': _T('Prix fixe, affiché avant ta demande', 'سعر ثابت، معروض قبل طلبك'),
+  'nav': _T('200 m', '200 م'),
+  'navDetail': _T('puis à droite, avenue de France', 'ثم يمينًا، شارع فرنسا'),
+  'sos': _T('Sécurité', 'الأمان'),
+  'today': _T('Aujourd’hui', 'اليوم'),
+  'week': _T('Cette semaine', 'هذا الأسبوع'),
+  'section': _T('Dernières courses', 'آخر الرحلات'),
+  'outTitle': _T('Tu es hors ligne', 'أنت غير متصل'),
+  'outBody': _T('Ta place et ton prix restent les mêmes.', 'مقعدك وسعرك لا يتغيران.'),
   'colors': _T('Couleurs', 'الألوان'),
   'type': _T('Typographie', 'الخطوط'),
   'buttons': _T('Boutons', 'الأزرار'),
@@ -56,9 +68,9 @@ const _t = {
   'request': _T('Demande entrante', 'طلب وارد'),
   'sheet': _T('Panneau du bas', 'اللوحة السفلية'),
   'display': _T('Un grand taxi pour tous', 'طاكسي كبير للجميع'),
-  'headline': _T('Où allez-vous ?', 'إلى أين تذهب؟'),
-  'body': _T('Choisissez votre départ et votre arrivée, puis votre place.', 'اختر نقطة الانطلاق والوصول، ثم مقعدك.'),
-  'small': _T('Le règlement se fait en espèces, à bord.', 'الدفع نقدًا داخل السيارة.'),
+  'headline': _T('Où vas-tu ?', 'إلى أين تذهب؟'),
+  'body': _T('Choisis ton départ et ton arrivée, puis ta place.', 'اختر نقطة الانطلاق والوصول، ثم مقعدك.'),
+  'small': _T('Tu règles en espèces, à bord.', 'الدفع نقدًا داخل السيارة.'),
   'primary': _T('Demander ma place', 'اطلب مقعدي'),
   'secondary': _T('Voir mes trajets', 'رحلاتي'),
   'ghost': _T('Annuler', 'إلغاء'),
@@ -68,7 +80,7 @@ const _t = {
   'email': _T('Adresse e-mail', 'البريد الإلكتروني'),
   'emailHint': _T('nom@exemple.com', 'name@example.com'),
   'emailError': _T('Cette adresse n’est pas valide.', 'هذا العنوان غير صالح.'),
-  'helper': _T('Nous ne l’utilisons que pour votre compte.', 'نستخدمه لحسابك فقط.'),
+  'helper': _T('On ne l’utilise que pour ton compte.', 'نستخدمه لحسابك فقط.'),
   'passengers': _T('passagers', 'ركاب'),
   'less': _T('Un passager de moins', 'راكب أقل'),
   'more': _T('Un passager de plus', 'راكب أكثر'),
@@ -83,11 +95,12 @@ const _t = {
   'offline': _T('Hors ligne. Reconnexion en cours…', 'لا يوجد اتصال. جارٍ إعادة الاتصال…'),
   'retry': _T('Réessayer', 'إعادة المحاولة'),
   'stale': _T('Position ancienne : le taxi ne répond plus.', 'موقع قديم: التاكسي لا يستجيب.'),
-  'ok': _T('Votre place est réservée.', 'تم حجز مقعدك.'),
+  'ok': _T('Ta place est réservée.', 'تم حجز مقعدك.'),
   'info': _T('Le taxi arrive dans 4 minutes.', 'سيصل التاكسي خلال 4 دقائق.'),
   'emptyTitle': _T('Aucun taxi pour l’instant', 'لا يوجد تاكسي حاليًا'),
-  'emptyBody': _T('Réessayez dans quelques minutes.', 'حاول مجددًا بعد دقائق.'),
+  'emptyBody': _T('Réessaie dans quelques minutes.', 'حاول مجددًا بعد دقائق.'),
   'seconds': _T('Il reste 20 secondes', 'بقيت 20 ثانية'),
+  'secondsWord': _T('secondes', 'ثانية'),
   'refuse': _T('Refuser', 'رفض'),
   'accept': _T('Accepter', 'قبول'),
   'group': _T('2 passagers', 'راكبان'),
@@ -179,9 +192,10 @@ class _CatalogueState extends State<Catalogue> {
                 section('colors', [
                   Wrap(spacing: BlasaSpace.s, runSpacing: BlasaSpace.s, children: [
                     for (final (name, color) in [
-                      ('accent', c.accent), ('brand', c.brand), ('texte', c.text), ('fond', c.background),
-                      ('surface', c.surface), ('relevé', c.raised), ('succès', c.success), ('alerte', c.warning),
-                      ('danger', c.danger), ('info', c.info),
+                      ('safran', c.accent), ('safran pâle', c.accentSoft), ('violet', c.violet), ('violet pâle', c.violetSoft),
+                      ('texte', c.text), ('secondaire', c.muted), ('fond', c.background), ('surface', c.surface),
+                      ('surface 2', c.raised), ('ligne', c.border), ('succès', c.success), ('danger', c.danger),
+                      ('danger pâle', c.dangerBg), ('alerte', c.warning),
                     ])
                       Column(mainAxisSize: MainAxisSize.min, children: [
                         Container(
@@ -195,6 +209,7 @@ class _CatalogueState extends State<Catalogue> {
                   ]),
                 ]),
                 section('type', [
+                  Text('16 MAD', style: text.displayLarge),
                   Text(t('display'), style: text.displayMedium),
                   Text(t('headline'), style: text.headlineSmall),
                   Text(t('headline'), style: text.titleLarge),
@@ -202,12 +217,15 @@ class _CatalogueState extends State<Catalogue> {
                   Text(t('body'), style: text.bodyLarge),
                   Text(t('body'), style: text.bodyMedium),
                   Text(t('small'), style: text.bodySmall),
+                  SectionLabel(t('section')),
                 ]),
                 section('buttons', [
                   BlasaButton(t('primary'), icon: Icons.event_seat_rounded, onPressed: () async {}),
                   BlasaButton(t('secondary'), kind: BlasaButtonKind.secondary, onPressed: () async {}),
                   BlasaButton(t('ghost'), kind: BlasaButtonKind.ghost, onPressed: () async {}),
                   BlasaButton(t('danger'), kind: BlasaButtonKind.danger, onPressed: () async {}),
+                  BlasaButton(t('danger'), kind: BlasaButtonKind.dangerGhost, onPressed: () async {}),
+                  BlasaButton(t('primary'), height: BlasaTouch.accept, onPressed: () async {}),
                   BlasaButton(t('busy'), onPressed: () => Future<void>.delayed(const Duration(seconds: 2))),
                   BlasaButton(t('disabled')),
                   BlasaButton(t('confirm'), compact: true, expand: false, onPressed: () async {}),
@@ -281,29 +299,43 @@ class _CatalogueState extends State<Catalogue> {
                 section('request', [
                   Container(
                     padding: const EdgeInsets.all(BlasaSpace.l),
-                    decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(BlasaRadii.xl)),
+                    decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(BlasaRadii.xxl), border: Border.all(color: c.border)),
                     child: Column(spacing: BlasaSpace.m, children: [
                       Row(spacing: BlasaSpace.l, children: [
                         CountdownRing(
                           secondsLeft: seconds,
                           totalSeconds: 30,
                           semanticLabel: t('seconds'),
-                          color: c.onAccent,
-                          trackColor: c.onAccent.withValues(alpha: 0.2),
+                          size: 120,
+                          secondsWord: t('secondsWord'),
                         ),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(t('group'), style: text.headlineSmall?.copyWith(color: c.onAccent)),
-                            Text(t('driver'), style: text.bodyLarge?.copyWith(color: c.onAccent)),
+                            Text(t('group'), style: text.headlineSmall),
+                            Text(t('driver'), style: text.bodyLarge?.copyWith(color: c.muted)),
                           ]),
                         ),
                       ]),
                       Row(spacing: BlasaSpace.m, children: [
-                        Expanded(flex: 3, child: BlasaButton(t('refuse'), kind: BlasaButtonKind.danger, onPressed: () async {})),
-                        Expanded(flex: 4, child: BlasaButton(t('accept'), kind: BlasaButtonKind.secondary, onPressed: () async {})),
+                        Expanded(flex: 3, child: BlasaButton(t('refuse'), kind: BlasaButtonKind.danger, height: BlasaTouch.accept, onPressed: () async {})),
+                        Expanded(flex: 4, child: BlasaButton(t('accept'), height: BlasaTouch.accept, onPressed: () async {})),
                       ]),
                     ]),
                   ),
+                ]),
+                section('amount', [
+                  HeroAmount('16 MAD', caption: t('fixed')),
+                  CashBanner(t('cash')),
+                ]),
+                section('pieces', [
+                  DarkBanner(t('nav'), detail: t('navDetail'), icon: Icons.arrow_forward_rounded, iconBox: true),
+                  DarkBanner(t('offline'), icon: Icons.cloud_off_rounded, tone: BlasaTone.warning),
+                  Row(spacing: BlasaSpace.l, children: [
+                    const Avatar('S'),
+                    ShieldButton(tooltip: t('sos')),
+                  ]),
+                  SegmentChoice(labels: [t('today'), t('week')], selected: 0, onChanged: (_) {}),
+                  SurfaceCard(child: OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: t('outTitle'), message: t('outBody'))),
                 ]),
                 section('sheet', [
                   BlasaSheet(
