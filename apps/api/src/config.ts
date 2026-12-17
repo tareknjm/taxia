@@ -19,4 +19,8 @@ export const config = {
   /** Hypothèses d'estimation, en attendant les temps réels d'OSRM (S11). */
   avgSpeedKmh: positive('AVG_SPEED_KMH', 25),
   roadFactor: positive('ROAD_FACTOR', 1.3),
+  /** Prévision : nombre minimal de demandes passées par ligne pour que l'estimation ait un sens. */
+  forecastMinEvents: positive('FORECAST_MIN_EVENTS', 20),
+  /** Une prévision plus vieille que cela n'est plus proposée aux chauffeurs. */
+  forecastMaxAgeH: positive('FORECAST_MAX_AGE_H', 36),
 };
