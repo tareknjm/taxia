@@ -33,6 +33,8 @@ export class SearchService {
     q: Omit<z.infer<typeof searchSchema>, 'cityId'>,
     scope: { cityId: number } | { rideId: string },
     client: Pick<PoolClient, 'query'> = this.db.pool,
+    /** BF6-RG02 : un compte simulé ne cherche que parmi les courses simulées, un vrai compte que parmi les vraies. */
+    simulated = false,
   ) {
     const { rows } = await client.query(
       `WITH p AS (
@@ -52,7 +54,7 @@ export class SearchService {
          JOIN users u ON u.id = r.driver_id AND u.state = 'active'
          JOIN vehicles v ON v.id = r.vehicle_id
          CROSS JOIN p
-         WHERE r.state = 'open' AND NOT r.is_simulated
+         WHERE r.state = 'open' AND r.is_simulated = $13::boolean
            AND ($1::int IS NULL OR l.city_id = $1) AND ($12::uuid IS NULL OR r.id = $12)
            AND r.capacity_offered - r.committed_seats - r.onboard_seats >= $6
            AND r.last_position_at > now() - make_interval(secs => $8::float8)
@@ -82,7 +84,7 @@ export class SearchService {
       [
         'cityId' in scope ? scope.cityId : null, q.pickup.lon, q.pickup.lat, q.dropoff.lon, q.dropoff.lat, q.partySize,
         config.corridorM, config.positionTtlS, config.avgSpeedKmh, config.roadFactor, config.maxDetourS,
-        'rideId' in scope ? scope.rideId : null,
+        'rideId' in scope ? scope.rideId : null, simulated,
       ],
     );
     return rows;

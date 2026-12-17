@@ -57,7 +57,8 @@ export class BookingsService {
     try {
       const id = await this.db.tx(async (c) => {
         // Les demandes d'un même client passent une par une ; NO KEY laisse libres les clés étrangères.
-        await c.query('SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE', [clientId]);
+        const me = await c.query('SELECT is_simulated FROM users WHERE id = $1 FOR NO KEY UPDATE', [clientId]);
+        const simulated: boolean = me.rows[0].is_simulated;
 
         const replay = await c.query('SELECT actor_id, kind, booking_id FROM commands WHERE id = $1', [q.commandId]);
         if (replay.rows[0]) {
@@ -68,7 +69,7 @@ export class BookingsService {
 
         // Empêche la clôture de la course pendant la création, puis reprend tous les filtres de BF2.
         await c.query('SELECT 1 FROM rides WHERE id = $1 FOR SHARE', [q.rideId]);
-        const [match] = await this.search.match(q, { rideId: q.rideId }, c);
+        const [match] = await this.search.match(q, { rideId: q.rideId }, c, simulated);
         if (!match) throw new ConflictException('ride_not_available');
 
         const { rows } = await c.query(
@@ -88,8 +89,8 @@ export class BookingsService {
           [q.commandId, clientId, rows[0].id],
         );
         // BF6-RG01 : la demande exprimée est comptée une seule fois, quelle que soit son issue.
-        await c.query('INSERT INTO demand_events (command_id, line_id, party_size) VALUES ($1, $2, $3)', [
-          q.commandId, match.lineId, q.partySize,
+        await c.query('INSERT INTO demand_events (command_id, line_id, party_size, is_simulated) VALUES ($1, $2, $3, $4)', [
+          q.commandId, match.lineId, q.partySize, simulated,
         ]);
         return rows[0].id as string;
       });
