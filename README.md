@@ -31,7 +31,7 @@ En production, la variable `JWT_SECRET` est obligatoire.
 
 L'API écoute sur `http://localhost:3100`, `GET /health` vérifie la base.
 
-Voir BF1 à BF5 en action, chaque réponse à côté de l'exigence du cahier des charges : `npm run demo` (dans `apps/api`).
+Voir BF1 à BF5 en action, chaque réponse à côté de l'exigence du cahier des charges : `npm run demo` (dans `apps/api`). BF6 (statistiques, simulateur à graine, prévision, créneaux conseillés) : [docs/BF6.md](docs/BF6.md).
 
 ## Applications mobiles
 
