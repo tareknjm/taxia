@@ -8,3 +8,4 @@ export 'src/models.dart';
 export 'src/realtime.dart';
 export 'src/session.dart';
 export 'src/ui.dart';
+export 'package:taxi_ui/taxi_ui.dart';
