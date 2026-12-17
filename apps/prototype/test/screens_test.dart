@@ -86,17 +86,17 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const PrototypeApp());
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Votre place, sur la ligne'), findsOneWidget);
+    expect(find.text('Ta place, sur la ligne'), findsOneWidget);
 
     // Un toucher dans le téléphone fait avancer le parcours.
-    await t.tap(find.text('Votre place, sur la ligne'));
+    await t.tap(find.text('Ta place, sur la ligne'));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Choisissez votre langue\nاختر لغتك'), findsOneWidget);
+    expect(find.text('Choisis ta langue\nاختر لغتك'), findsOneWidget);
 
     await t.tap(find.text('Accueil').first);
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Choisir l\'arrivée'), findsWidgets);
-    expect(find.text('Votre place, sur la ligne'), findsNothing);
+    expect(find.text('Ta place, sur la ligne'), findsNothing);
 
     await t.tap(find.text('Taxis proposés').first);
     await t.pump(const Duration(milliseconds: 500));

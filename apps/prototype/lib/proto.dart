@@ -56,4 +56,4 @@ String seatsFree(BuildContext c, int n) => c.arabic
     : '$n place${n > 1 ? 's' : ''} libre${n > 1 ? 's' : ''}';
 
 /// Montant en dirhams : « 16 DH » / « 16 د.م. ».
-String dh(BuildContext c, int n) => c.arabic ? '$n د.م.' : '$n DH';
+String dh(BuildContext c, int n) => c.arabic ? '$n د.م.' : '$n MAD';
