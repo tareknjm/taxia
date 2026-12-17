@@ -14,6 +14,7 @@ class OpenRideScreen extends StatefulWidget {
 
 class _OpenRideScreenState extends State<OpenRideScreen> {
   late Future<List<TaxiLine>> _lines = _load();
+  late final Future<Hotspots> _hotspots = widget.driver.api.hotspots();
   late int _capacity = widget.driver.dossier!.maxSeats;
   List<City> _cities = [];
   City? _city;
@@ -71,6 +72,10 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
+              HotspotsCard(
+                future: _hotspots,
+                onPick: (lineId) => setState(() => _chosen = lines.where((l) => l.id == lineId).firstOrNull ?? _chosen),
+              ),
               if (lines.isEmpty) Text(context.t('Aucune ligne n’est publiée pour le moment. Reviens dans quelques minutes.', 'لا يوجد خط منشور حاليًا. عد بعد دقائق.'), style: text.bodyLarge),
               for (final line in lines)
                 Padding(
@@ -102,4 +107,68 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
       },
     );
   }
+}
+
+/// Créneaux conseillés : les lignes où davantage de passagers sont attendus dans les prochaines heures.
+class HotspotsCard extends StatelessWidget {
+  const HotspotsCard({super.key, required this.future, required this.onPick});
+  final Future<Hotspots> future;
+  final void Function(String lineId) onPick;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Hotspots>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) return const SizedBox.shrink();
+          final text = Theme.of(context).textTheme;
+          final h = snapshot.data ?? const Hotspots.unavailable();
+          if (!h.available) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: StatusBanner(context.t('Prévision indisponible', 'التوقعات غير متاحة'), icon: Icons.insights_outlined),
+            );
+          }
+          if (h.slots.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: StatusBanner(context.t('Pas d’affluence prévue dans les prochaines heures.', 'لا يُتوقع إقبال في الساعات القادمة.'), icon: Icons.insights_outlined),
+            );
+          }
+          String hours(int hour) => context.ar ? '$hour:00' : '$hour h';
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SurfaceCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+                SectionLabel(context.t('Créneaux conseillés', 'فترات مقترحة')),
+                for (final s in h.slots)
+                  InkWell(
+                    onTap: () => onPick(s.lineId),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Row(spacing: 12, children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(s.direction, style: text.titleMedium),
+                            Text(
+                              context.t('${hours(s.hour)} · environ ${s.expectedPax.round()} passagers', '${hours(s.hour)} · نحو ${s.expectedPax.round()} ركاب'),
+                              style: text.bodySmall,
+                            ),
+                          ]),
+                        ),
+                        Icon(Icons.trending_up_rounded, color: context.colors.successInk),
+                      ]),
+                    ),
+                  ),
+                if (h.origin != null && h.origin != 'real')
+                  Text(
+                    h.origin == 'simulated'
+                        ? context.t('Estimation sur données simulées (démonstration).', 'تقدير مبني على بيانات محاكاة (للعرض).')
+                        : context.t('Estimation sur données réelles et simulées.', 'تقدير مبني على بيانات حقيقية ومحاكاة.'),
+                    style: text.bodySmall,
+                  ),
+              ]),
+            ),
+          );
+        },
+      );
 }
