@@ -9,6 +9,7 @@
     "start": "node dist/main.js",
     "migrate": "node scripts/migrate.mjs",
     "demo": "tsc -p tsconfig.json && node --env-file=test/test.env scripts/migrate.mjs && node --env-file=test/test.env scripts/demo.mjs",
+    "simulate": "node scripts/simulate.mjs",
     "seed": "tsc -p tsconfig.json && node scripts/seed.mjs",
     "create-admin": "node scripts/create-admin.mjs",
     "test": "tsc -p tsconfig.json && node --env-file=test/test.env scripts/migrate.mjs && node --env-file=test/test.env --test \"test/**/*.test.mjs\""
