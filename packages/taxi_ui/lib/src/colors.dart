@@ -4,8 +4,11 @@ import 'tokens.dart';
 
 /// Couleurs sémantiques. Les composants lisent ces rôles, jamais une valeur en dur.
 ///
-/// Le safran ([accent]) sert à l'action principale et au point de la marque.
-/// Sur fond clair il n'atteint que 1,6:1 : jamais de texte ni d'indicateur seul en safran.
+/// Règle d'or : le safran ([accent]) ne sert JAMAIS de texte sur fond clair (1,6:1). Il s'utilise en
+/// aplat, avec du texte foncé dessus ([onAccent], plus de 10:1).
+///
+/// Deux couleurs « encre » ([dangerInk], [successInk]) servent aux textes et icônes sur fond clair ou
+/// teinté : les aplats du cahier de charte ne passent pas 4,5:1 dans ces cas (mesuré, voir les tests).
 @immutable
 class BlasaColors extends ThemeExtension<BlasaColors> {
   const BlasaColors({
@@ -17,65 +20,88 @@ class BlasaColors extends ThemeExtension<BlasaColors> {
     required this.muted,
     required this.accent,
     required this.onAccent,
-    required this.brand,
-    required this.onBrand,
-    required this.success,
-    required this.warning,
+    required this.accentSoft,
+    required this.violet,
+    required this.onViolet,
+    required this.violetSoft,
     required this.danger,
-    required this.info,
-    required this.successBg,
-    required this.warningBg,
+    required this.onDanger,
+    required this.dangerInk,
     required this.dangerBg,
-    required this.infoBg,
+    required this.success,
+    required this.onSuccess,
+    required this.successInk,
+    required this.successBg,
+    required this.warning,
   });
 
+  /// Fond des écrans, panneaux et cartes, zones secondaires (boutons, pastilles), séparateurs.
   final Color background, surface, raised, border;
   final Color text, muted;
-  final Color accent, onAccent;
-  final Color brand, onBrand;
-  final Color success, warning, danger, info;
-  final Color successBg, warningBg, dangerBg, infoBg;
+
+  /// Action principale ; texte posé dessus ; fond du bandeau « espèces ».
+  final Color accent, onAccent, accentSoft;
+
+  /// Repère (position, destination, avatars) ; texte sur violet ; case d'icône informative.
+  final Color violet, onViolet, violetSoft;
+
+  /// Sécurité et annulation : aplat, texte sur l'aplat, texte sur fond clair, fond pâle.
+  final Color danger, onDanger, dangerInk, dangerBg;
+  final Color success, onSuccess, successInk, successBg;
+
+  /// Texte et icônes d'avertissement (jamais le safran seul sur fond clair).
+  final Color warning;
+
+  Color get warningBg => accentSoft;
+  Color get info => violet;
+  Color get infoBg => violetSoft;
 
   static const light = BlasaColors(
     background: BlasaPalette.sable,
     surface: BlasaPalette.blanc,
-    raised: Color(0xFFEFEADF),
-    border: Color(0xFFDDD6C6),
-    text: BlasaPalette.nuit,
-    muted: Color(0xFF56667A),
+    raised: Color(0xFFEFE8DA),
+    border: Color(0xFFE4DCCB),
+    text: BlasaPalette.encre,
+    muted: Color(0xFF5C5868),
     accent: BlasaPalette.safran,
-    onAccent: BlasaPalette.nuit,
-    brand: BlasaPalette.nuit,
-    onBrand: BlasaPalette.blanc,
-    success: Color(0xFF13794A),
+    onAccent: BlasaPalette.encre,
+    accentSoft: Color(0xFFFFF0D1),
+    violet: BlasaPalette.violet,
+    onViolet: BlasaPalette.blanc,
+    violetSoft: Color(0xFFECE6FF),
+    danger: Color(0xFFD92D3A),
+    onDanger: BlasaPalette.blanc,
+    dangerInk: Color(0xFFC42631),
+    dangerBg: Color(0xFFFDE6E7),
+    success: Color(0xFF13865B),
+    onSuccess: BlasaPalette.blanc,
+    successInk: Color(0xFF0E7650),
+    successBg: Color(0xFFE8F6EE),
     warning: Color(0xFF8A5200),
-    danger: Color(0xFFB3261E),
-    info: Color(0xFF1D5FA8),
-    successBg: Color(0xFFE3F4EA),
-    warningBg: Color(0xFFFFF1D6),
-    dangerBg: Color(0xFFFBE4E1),
-    infoBg: Color(0xFFE2EDF9),
   );
 
   static const dark = BlasaColors(
-    background: Color(0xFF0A1B2E),
-    surface: Color(0xFF112840),
-    raised: Color(0xFF1A3550),
-    border: Color(0xFF2A4766),
-    text: Color(0xFFF3F6F9),
-    muted: Color(0xFFA9B7C6),
+    background: BlasaPalette.nuit,
+    surface: Color(0xFF181A28),
+    raised: Color(0xFF24263A),
+    border: Color(0xFF2C2E43),
+    text: Color(0xFFF4F0E8),
+    muted: Color(0xFFA6A3B6),
     accent: BlasaPalette.safran,
-    onAccent: BlasaPalette.nuit,
-    brand: Color(0xFF1F3F63),
-    onBrand: BlasaPalette.blanc,
-    success: Color(0xFF4CC38A),
-    warning: Color(0xFFFFC24D),
-    danger: Color(0xFFFF8A7D),
-    info: Color(0xFF7DB4F0),
+    onAccent: BlasaPalette.encre,
+    accentSoft: Color(0xFF2F2612),
+    violet: Color(0xFF9B85FF),
+    onViolet: BlasaPalette.encre,
+    violetSoft: Color(0xFF262046),
+    danger: Color(0xFFFF5A64),
+    onDanger: BlasaPalette.encre,
+    dangerInk: Color(0xFFFF5A64),
+    dangerBg: Color(0xFF3A1A1F),
+    success: Color(0xFF3DD68C),
+    onSuccess: BlasaPalette.encre,
+    successInk: Color(0xFF3DD68C),
     successBg: Color(0xFF12372A),
-    warningBg: Color(0xFF3A2E10),
-    dangerBg: Color(0xFF3D1B18),
-    infoBg: Color(0xFF14304D),
+    warning: BlasaPalette.safran,
   );
 
   @override
@@ -84,26 +110,29 @@ class BlasaColors extends ThemeExtension<BlasaColors> {
   @override
   BlasaColors lerp(ThemeExtension<BlasaColors>? other, double t) {
     if (other is! BlasaColors) return this;
-    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    Color m(Color a, Color b) => Color.lerp(a, b, t)!;
     return BlasaColors(
-      background: c(background, other.background),
-      surface: c(surface, other.surface),
-      raised: c(raised, other.raised),
-      border: c(border, other.border),
-      text: c(text, other.text),
-      muted: c(muted, other.muted),
-      accent: c(accent, other.accent),
-      onAccent: c(onAccent, other.onAccent),
-      brand: c(brand, other.brand),
-      onBrand: c(onBrand, other.onBrand),
-      success: c(success, other.success),
-      warning: c(warning, other.warning),
-      danger: c(danger, other.danger),
-      info: c(info, other.info),
-      successBg: c(successBg, other.successBg),
-      warningBg: c(warningBg, other.warningBg),
-      dangerBg: c(dangerBg, other.dangerBg),
-      infoBg: c(infoBg, other.infoBg),
+      background: m(background, other.background),
+      surface: m(surface, other.surface),
+      raised: m(raised, other.raised),
+      border: m(border, other.border),
+      text: m(text, other.text),
+      muted: m(muted, other.muted),
+      accent: m(accent, other.accent),
+      onAccent: m(onAccent, other.onAccent),
+      accentSoft: m(accentSoft, other.accentSoft),
+      violet: m(violet, other.violet),
+      onViolet: m(onViolet, other.onViolet),
+      violetSoft: m(violetSoft, other.violetSoft),
+      danger: m(danger, other.danger),
+      onDanger: m(onDanger, other.onDanger),
+      dangerInk: m(dangerInk, other.dangerInk),
+      dangerBg: m(dangerBg, other.dangerBg),
+      success: m(success, other.success),
+      onSuccess: m(onSuccess, other.onSuccess),
+      successInk: m(successInk, other.successInk),
+      successBg: m(successBg, other.successBg),
+      warning: m(warning, other.warning),
     );
   }
 }
