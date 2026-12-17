@@ -149,7 +149,7 @@ class DriverController extends ChangeNotifier {
     try {
       await source.start();
     } catch (e) {
-      gpsProblem = e is String ? e : 'Position indisponible.';
+      gpsProblem = e is String ? e : 'unavailable';
       _changed();
       return;
     }

@@ -15,6 +15,8 @@ import 'session.dart';
 ThemeData taxiTheme({Brightness brightness = Brightness.light, Locale locale = const Locale('fr')}) =>
     blasaTheme(brightness: brightness, locale: locale);
 
+const _forcedLang = String.fromEnvironment('BLASA_LANG');
+
 /// Application Blasa : français et arabe, clair et sombre selon le téléphone.
 class TaxiApp extends StatelessWidget {
   const TaxiApp({super.key, required this.title, required this.home, this.locale});
@@ -22,13 +24,14 @@ class TaxiApp extends StatelessWidget {
   final Widget home;
 
   /// Force une langue (tests, démonstration) ; sinon celle du téléphone.
+  /// En démonstration : `flutter build web --dart-define=BLASA_LANG=ar`.
   final Locale? locale;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: title,
         debugShowCheckedModeBanner: false,
-        locale: locale,
+        locale: locale ?? (_forcedLang.isEmpty ? null : Locale(_forcedLang)),
         supportedLocales: const [Locale('fr'), Locale('ar')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: taxiTheme(),

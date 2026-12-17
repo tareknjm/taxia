@@ -47,8 +47,8 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
             child: Padding(
               padding: const EdgeInsets.all(blasaEdge),
               child: Column(mainAxisSize: MainAxisSize.min, spacing: 20, children: [
-                OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: 'Connexion perdue', message: errorText(snapshot.error!)),
-                BlasaButton('Réessayer', onPressed: _reload),
+                OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: context.t('Connexion perdue', 'فُقد الاتصال'), message: context.error(snapshot.error!)),
+                BlasaButton(context.t('Réessayer', 'إعادة المحاولة'), onPressed: _reload),
               ]),
             ),
           );
@@ -58,10 +58,10 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
           Expanded(
             child: ListView(padding: const EdgeInsets.all(blasaEdge), children: [
               Row(children: [
-                Expanded(child: Text('Sur quelle ligne roules-tu ?', style: text.displayMedium)),
+                Expanded(child: Text(context.t('Sur quelle ligne roules-tu ?', 'على أي خط تعمل؟'), style: text.displayMedium)),
                 if (_cities.length > 1)
                   PopupMenuButton<City>(
-                    tooltip: 'Changer de ville',
+                    tooltip: context.t('Changer de ville', 'تغيير المدينة'),
                     onSelected: _reload,
                     itemBuilder: (_) => [for (final c in _cities) PopupMenuItem(value: c, child: Text(c.name))],
                     child: Padding(
@@ -71,7 +71,7 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
                   ),
               ]),
               const SizedBox(height: 8),
-              if (lines.isEmpty) Text('Aucune ligne n’est publiée pour le moment. Reviens dans quelques minutes.', style: text.bodyLarge),
+              if (lines.isEmpty) Text(context.t('Aucune ligne n’est publiée pour le moment. Reviens dans quelques minutes.', 'لا يوجد خط منشور حاليًا. عد بعد دقائق.'), style: text.bodyLarge),
               for (final line in lines)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -88,12 +88,12 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
             minimum: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
               SeatPicker(
-                label: 'Places libres au départ',
+                label: context.t('Places libres au départ', 'المقاعد الشاغرة عند الانطلاق'),
                 value: _capacity,
                 max: widget.driver.dossier!.maxSeats,
                 onChanged: (v) => setState(() => _capacity = v),
               ),
-              ActionButton('Passer en ligne',
+              ActionButton(context.t('Passer en ligne', 'ابدأ العمل'),
                   height: BlasaTouch.goOnline,
                   onPressed: _chosen == null ? null : () => widget.driver.open(_chosen!, _capacity)),
             ]),

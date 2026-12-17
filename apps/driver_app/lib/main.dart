@@ -13,11 +13,8 @@ class DriverApp extends StatelessWidget {
   final Session session;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => TaxiApp(
         title: 'Blasa Chauffeur',
-        debugShowCheckedModeBanner: false,
-        theme: taxiTheme(),
-        darkTheme: taxiTheme(brightness: Brightness.dark),
         home: AppGate(
           session: session,
           title: 'Blasa Chauffeur',
@@ -50,8 +47,8 @@ class _DriverHomeState extends State<DriverHome> {
         child: Padding(
           padding: const EdgeInsets.all(blasaEdge),
           child: Column(mainAxisSize: MainAxisSize.min, spacing: 20, children: [
-            OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: 'Connexion perdue', message: errorText(_driver.loadError!)),
-            ActionButton('Réessayer', onPressed: _driver.reload),
+            OutcomeView(icon: Icons.wifi_off_rounded, tone: BlasaTone.warning, title: context.t('Connexion perdue', 'فُقد الاتصال'), message: context.error(_driver.loadError!)),
+            ActionButton(context.t('Réessayer', 'إعادة المحاولة'), onPressed: _driver.reload),
           ]),
         ),
       );
@@ -71,12 +68,12 @@ class _DriverHomeState extends State<DriverHome> {
               // Se déconnecter pendant une course couperait le suivi des clients.
               if (_driver.ride == null)
                 IconButton(
-                    tooltip: 'Se déconnecter', icon: const Icon(Icons.logout), onPressed: widget.session.logout),
+                    tooltip: context.t('Se déconnecter', 'تسجيل الخروج'), icon: context.directional(Icons.logout), onPressed: widget.session.logout),
             ],
           ),
           body: Column(children: [
-            if (!_driver.online) const NoticeBar('Hors ligne. Tu restes en ligne, on se reconnecte…'),
-            if (widget.session.user!.suspended) NoticeBar(errorText(ApiException(403, 'account_suspended')), tone: BlasaTone.danger, icon: Icons.block_rounded),
+            if (!_driver.online) NoticeBar(context.t('Hors ligne. Tu restes en ligne, on se reconnecte…', 'لا يوجد اتصال. تبقى متصلًا ونعيد الاتصال…')),
+            if (widget.session.user!.suspended) NoticeBar(context.error(ApiException(403, 'account_suspended')), tone: BlasaTone.danger, icon: Icons.block_rounded),
             Expanded(child: _screen()),
           ]),
         ),

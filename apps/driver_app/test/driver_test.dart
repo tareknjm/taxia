@@ -40,6 +40,25 @@ void main() {
     expect(sent, ['accept']);
   });
 
+  testWidgets('en arabe, la demande est traduite, de droite à gauche, sans débordement', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(TaxiApp(
+      title: 'test',
+      locale: const Locale('ar'),
+      home: Scaffold(
+        body: SingleChildScrollView(child: RequestCard(booking: booking('pending'), waiting: 2, onAnswer: (_) async {})),
+      ),
+    ));
+    await tester.pump();
+    expect(find.text('راكبان'), findsOneWidget);
+    expect(find.text('قبول'), findsOneWidget);
+    expect(find.text('رفض'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.text('قبول'))), TextDirection.rtl);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('chaque état propose la seule étape suivante', (tester) async {
     for (final (state, label, action) in [
       ('accepted', 'J’arrive', 'approach'),

@@ -25,11 +25,11 @@ class GpsSource implements PositionSource {
 
   @override
   Future<void> start() async {
-    if (!await Geolocator.isLocationServiceEnabled()) throw 'Activez la localisation du téléphone.';
+    if (!await Geolocator.isLocationServiceEnabled()) throw 'service_off';
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-      throw 'Autorise la localisation : sans elle, aucun client ne voit ton taxi.';
+      throw 'denied';
     }
     final settings = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? AndroidSettings(

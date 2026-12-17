@@ -45,7 +45,7 @@ class _DossierScreenState extends State<DossierScreen> {
   Widget _field(TextEditingController c, String label, {int min = 3}) => TextFormField(
         controller: c,
         decoration: InputDecoration(labelText: label),
-        validator: (v) => (v ?? '').trim().length < min ? '$min caractères au minimum' : null,
+        validator: (v) => (v ?? '').trim().length < min ? context.t('$min caractères au minimum', '$min أحرف على الأقل') : null,
       );
 
   @override
@@ -57,11 +57,11 @@ class _DossierScreenState extends State<DossierScreen> {
         child: Padding(
           padding: const EdgeInsets.all(blasaEdge + 4),
           child: Column(mainAxisSize: MainAxisSize.min, spacing: 24, children: [
-            const OutcomeView(
+            OutcomeView(
                 icon: Icons.hourglass_top_rounded,
-                title: 'On vérifie tes documents',
-                message: 'Tu pourras rouler dès qu’un administrateur aura approuvé ton dossier.'),
-            ActionButton('Vérifier la décision', onPressed: widget.driver.reloadDossier),
+                title: context.t('On vérifie tes documents', 'نراجع وثائقك'),
+                message: context.t('Tu pourras rouler dès qu’un administrateur aura approuvé ton dossier.', 'ستتمكن من العمل فور موافقة المسؤول على ملفك.')),
+            ActionButton(context.t('Vérifier la décision', 'تحقق من القرار'), onPressed: widget.driver.reloadDossier),
           ]),
         ),
       );
@@ -70,18 +70,18 @@ class _DossierScreenState extends State<DossierScreen> {
       key: _form,
       child: ListView(padding: const EdgeInsets.all(blasaEdge), children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-          Text('Ton dossier', style: text.displayMedium),
+          Text(context.t('Ton dossier', 'ملفك'), style: text.displayMedium),
           if (dossier?.state == 'rejected')
-            StatusBanner('Dossier refusé : ${dossier!.reason}. Corrige-le, puis renvoie-le.', tone: BlasaTone.danger, icon: Icons.error_outline_rounded),
-          _field(_license, 'Numéro d’agrément'),
-          _field(_plate, 'Immatriculation'),
-          _field(_model, 'Modèle du véhicule', min: 2),
-          SeatPicker(label: 'Places passagers', value: _seats, onChanged: (v) => setState(() => _seats = v)),
-          SectionLabel('Pièces'),
-          Text('Indique la référence de chaque pièce. L’envoi de photos arrivera plus tard.', style: text.bodyMedium),
-          for (final MapEntry(key: type, value: label) in dossierDocuments.entries)
-            TextField(controller: _documents[type], decoration: InputDecoration(labelText: label)),
-          ActionButton('Envoyer le dossier', onPressed: _submit),
+            StatusBanner(context.t('Dossier refusé : ${dossier!.reason}. Corrige-le, puis renvoie-le.', 'رُفض الملف: ${dossier.reason}. صحّحه ثم أعد إرساله.'), tone: BlasaTone.danger, icon: Icons.error_outline_rounded),
+          _field(_license, context.t('Numéro d’agrément', 'رقم الرخصة')),
+          _field(_plate, context.t('Immatriculation', 'رقم اللوحة')),
+          _field(_model, context.t('Modèle du véhicule', 'طراز السيارة'), min: 2),
+          SeatPicker(label: context.t('Places passagers', 'مقاعد الركاب'), value: _seats, onChanged: (v) => setState(() => _seats = v)),
+          SectionLabel(context.t('Pièces', 'الوثائق')),
+          Text(context.t('Indique la référence de chaque pièce. L’envoi de photos arrivera plus tard.', 'أدخل مرجع كل وثيقة. إرسال الصور سيأتي لاحقًا.'), style: text.bodyMedium),
+          for (final type in dossierDocuments.keys)
+            TextField(controller: _documents[type], decoration: InputDecoration(labelText: context.ar ? dossierDocumentsAr[type] : dossierDocuments[type])),
+          ActionButton(context.t('Envoyer le dossier', 'إرسال الملف'), onPressed: _submit),
         ]),
       ]),
     );
