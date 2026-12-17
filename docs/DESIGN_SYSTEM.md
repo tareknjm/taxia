@@ -151,13 +151,22 @@ Les 26 paires de texte sont testées à 4,5:1 minimum en clair et en sombre (`pa
 - **Carte** : trajet de 9 px, taxi en pastille safran, ma position en point violet, arrivée en épingle violette, carte grisée à 55 % si la position du taxi est périmée ; tuiles OpenStreetMap inversées en mode sombre en attendant un style maison.
 - Textes au tutoiement dans les deux apps et dans les messages d'erreur partagés.
 
+### Arabe et lecture de droite à gauche (phase 6, deuxième partie)
+
+- **Langue** : `TaxiApp` (dans `taxi_core`) suit la langue du téléphone (français par défaut, arabe si le téléphone est en arabe) et refait le thème avec les bonnes polices. Pour une démonstration : `flutter build web --dart-define=BLASA_LANG=ar`.
+- **Textes** : `context.t('français', 'arabe')` dans les écrans ; `errorText`, `passengersText`, `seatsText`, `durationText` et `bookingStateText` prennent `ar: true`. Les pluriels arabes sont gérés (راكب واحد، راكبان، 3 ركاب…).
+- **Sens** : `Directionality` vient de la langue ; les icônes qui doivent se retourner (sortie) passent par `context.directional`.
+- **Choix** : textes dans le code plutôt que fichiers ARB, comme dans les maquettes. Un seul lieu à relire par app, et pas de génération de code à maintenir. Si l'app dépasse deux langues, on passera aux ARB.
+- **Limites connues** : les noms de lignes et de directions viennent de l'API, donc restent en français ; la notification Android « Course ouverte » reste en français.
+- **Tests** : demande du chauffeur et offre de taxi, en français et en arabe, sans débordement à 320 px.
+
 ### Reste à faire pour clore la phase 6
 
 | Point | État |
 |---|---|
-| Arabe (ARB `fr` / `ar`, `Directionality`, flèches inversées) | à faire : les textes des apps sont encore écrits en dur en français |
+| Relecture arabe par une personne arabophone | à faire : traduction faite par moi, non relue |
+| Noms de lignes en arabe côté API, notification Android | à faire |
 | Polices embarquées (au lieu de `google_fonts` à l'exécution) | à faire, avec accord pour télécharger les fichiers |
 | Tests « golden » (clair/sombre, FR/AR) | à faire |
 | Style de carte maison | à faire ; repli actuel : tuiles OSM |
 | Mesure sur téléphone modeste, taille de l'app | à faire |
-| Relecture arabe par une personne arabophone | à faire |
