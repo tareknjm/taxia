@@ -42,6 +42,8 @@ export class PushService extends Periodic {
        SET attempts = attempts + 1, next_attempt_at = now() + interval '5 seconds' * power(2, attempts)
        WHERE id IN (SELECT id FROM notifications
                     WHERE NOT delivered AND attempts < 5 AND next_attempt_at <= now()
+                      -- BF6-RG02 : un compte simulé n'a pas d'appareil, il ne mobilise pas la file d'envoi.
+                      AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = notifications.user_id AND u.is_simulated)
                     ORDER BY next_attempt_at LIMIT 100 FOR UPDATE SKIP LOCKED)
        RETURNING id, user_id AS "userId", event, payload`,
     );
