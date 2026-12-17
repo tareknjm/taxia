@@ -7,5 +7,6 @@ export 'src/colors.dart';
 export 'src/feedback.dart';
 export 'src/inputs.dart';
 export 'src/mark.dart';
+export 'src/parts.dart';
 export 'src/theme.dart';
 export 'src/tokens.dart';
