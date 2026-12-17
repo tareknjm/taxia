@@ -15,7 +15,7 @@ if (-not $Ip) {
 if (-not $Ip) { throw "Adresse du PC introuvable : relance avec -Ip <adresse>." }
 Write-Host "Adresse du PC : $Ip"
 
-$defines = @("--dart-define=API_URL=http://${Ip}:3100")
+$defines = @("--dart-define=API_URL=http://${Ip}:3100", "--dart-define=SIMULATE_DRIVING=true")
 if ($Lang) { $defines += "--dart-define=BLASA_LANG=$Lang" }
 
 foreach ($app in 'client_app', 'driver_app') {
