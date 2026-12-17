@@ -120,3 +120,25 @@ La carte actuelle est le fond OpenStreetMap standard : chargé et daté. Le styl
 - **Illustrations** des écrans vides et de l'accueil.
 - **Retour sonore et vibration** des demandes entrantes (chauffeur) : existant dans l'app actuelle, à reprendre en phase 6.
 - **Intégration** dans les deux applications : phase 6.
+
+## Refonte : charte du canevas actuel
+
+Le design system applique désormais la charte du canevas actuel (palette sable / nuit, safran `#FFB020`, violet `#5B2EFF`).
+
+- **Typographie** : Bricolage Grotesque 800 (titres, montants) et Inter ; en arabe, Noto Kufi Arabic (titres) et IBM Plex Sans Arabic (texte). Les polices sont encore chargées à l'exécution (`google_fonts`) ; l'embarquement reste à faire.
+- **Hauteurs** : bouton principal 58, Accepter 64, Passer en ligne 72, secondaire 52, ghost 44, bouclier 60 ; rien sous 44 px. Marges d'écran de 20 px.
+- **Rayons** : panneau bas 32, grandes cartes 24-28, cartes 20, bouton principal 18, secondaire 16.
+- **Nouveaux composants** : `Avatar`, `HeroAmount`, `CashBanner`, `ShieldButton`, `SectionLabel`, `DarkBanner`, `OutcomeView`, `SegmentChoice`.
+- **Carte** : sol, îlots, parcs et eau selon la charte ; trajet de 9 px, partie parcourue à 25 %, taxi en pastille safran de 34 px, ma position en point violet qui pulse (2 s), position périmée = carte grisée à 55 %.
+- **Ton** : tutoiement, montants en MAD, bandeau « espèces » aux moments clés, chaque panne a son écran (pictogramme, ce qui s'est passé, ce qui ne change pas).
+
+### Écarts mesurés par rapport aux estimations de la charte
+
+| Point | Constat | Décision |
+|---|---|---|
+| Safran sur sable | 1,62:1 (et non 1,9) | jamais en texte sur fond clair |
+| Rouge `#D92D3A` en texte sur rouge pâle / sable | 4,02 et 4,25 (< 4,5) | encre `dangerInk` `#C42631` (4,81 / 5,08) |
+| Vert `#13865B` en texte sur sable | 4,07 | encre `successInk` `#0E7650` |
+| Blanc sur rouge / violet en mode sombre | 3,04 et 2,92 | texte sombre `#15131D` en mode sombre |
+
+Les 26 paires de texte sont testées à 4,5:1 minimum en clair et en sombre (`packages/taxi_ui/test/colors_test.dart`).

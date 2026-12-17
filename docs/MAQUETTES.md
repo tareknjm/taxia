@@ -76,3 +76,7 @@ Vérifié à l'écran dans le navigateur : accueil, taxis proposés, attente, po
 - **Illustrations** des écrans vides et de la présentation : ici des icônes.
 - **Animations** : transitions entre écrans, glissement du taxi sur la carte. À préciser quand le style sera validé.
 - **Écrans non couverts** : paiement par carte (hors périmètre), chat avec le chauffeur, courses programmées, tableau de bord administrateur (back-office : application web séparée).
+
+## Mise à jour : charte du canevas actuel
+
+Les maquettes suivent la nouvelle charte (voir `DESIGN_SYSTEM.md`) : tutoiement, montants en MAD, bandeaux « espèces », bouclier de sécurité, carte redessinée. Écrans refaits d'après le canevas conducteur : `d.to_pickup`, `d.on_trip`, `d.done`, `d.earnings`. Deux écrans de panne plein écran s'ajoutent (`c.outage`, `d.outage`), soit 71 écrans.
