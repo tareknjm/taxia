@@ -125,7 +125,7 @@ La carte actuelle est le fond OpenStreetMap standard : chargé et daté. Le styl
 
 Le design system applique désormais la charte du canevas actuel (palette sable / nuit, safran `#FFB020`, violet `#5B2EFF`).
 
-- **Typographie** : Bricolage Grotesque 800 (titres, montants) et Inter ; en arabe, Noto Kufi Arabic (titres) et IBM Plex Sans Arabic (texte). Les polices sont encore chargées à l'exécution (`google_fonts`) ; l'embarquement reste à faire.
+- **Typographie** : Bricolage Grotesque 800 (titres, montants) et Inter ; en arabe, Noto Kufi Arabic (titres) et IBM Plex Sans Arabic (texte). Les polices sont embarquées dans `taxi_ui` (voir « Polices embarquées » plus bas).
 - **Hauteurs** : bouton principal 58, Accepter 64, Passer en ligne 72, secondaire 52, ghost 44, bouclier 60 ; rien sous 44 px. Marges d'écran de 20 px.
 - **Rayons** : panneau bas 32, grandes cartes 24-28, cartes 20, bouton principal 18, secondaire 16.
 - **Nouveaux composants** : `Avatar`, `HeroAmount`, `CashBanner`, `ShieldButton`, `SectionLabel`, `DarkBanner`, `OutcomeView`, `SegmentChoice`.
@@ -166,12 +166,24 @@ Les 26 paires de texte sont testées à 4,5:1 minimum en clair et en sombre (`pa
 - Les images sont faites sous Windows avec la police de test (le texte apparaît en carrés) : elles vérifient la **mise en page**, pas la forme des lettres. Après un changement voulu : `flutter test --update-goldens`.
 - **Taille** : `main.dart.js` fait environ 3,3 Mo (client) et 3,2 Mo (chauffeur) en web ; le dossier `build/web` pèse 41 Mo à cause du moteur de rendu. La taille d'un APK et le temps d'image sur un téléphone modeste ne sont **pas mesurés** : il faut le SDK Android et un téléphone.
 
+### Polices embarquées
+
+Les quatre polices sont dans `packages/taxi_ui/assets/fonts/`, sous licence SIL OFL 1.1 (textes dans `assets/fonts/licences/`). Le paquet `google_fonts` est retiré : plus aucun téléchargement à l'ouverture, les apps marchent sans réseau.
+
+| Police | Usage | Fichier | Taille |
+|---|---|---|---|
+| Bricolage Grotesque | titres et montants (latin) | variable (poids 200 à 800) | 408 Ko |
+| Inter | texte (latin) | variable (poids 100 à 900) | 877 Ko |
+| Noto Kufi Arabic | titres (arabe) | variable | 434 Ko |
+| IBM Plex Sans Arabic | texte (arabe) | 4 fichiers : 400, 500, 600, 700 | 4 × 240 Ko |
+
+Source des fichiers : dépôt `google/fonts` (dossier `ofl`). Les poids des polices variables sont réglés par `fontVariations`. Environ 2,7 Mo ajoutés à chaque app ; on pourra réduire Inter si la taille de l'APK pose problème.
+
 ### Reste à faire pour clore la phase 6
 
 | Point | État |
 |---|---|
 | Relecture arabe par une personne arabophone | à faire : traduction faite par moi, non relue |
 | Noms de lignes en arabe côté API, notification Android | à faire |
-| Polices embarquées (au lieu de `google_fonts` à l'exécution) | à faire, avec accord pour télécharger les fichiers |
 | Style de carte maison | à faire ; repli actuel : tuiles OSM |
 | APK : taille et 60 images/s sur téléphone modeste | à faire : SDK Android et téléphone nécessaires |
