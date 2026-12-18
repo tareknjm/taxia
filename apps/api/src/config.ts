@@ -23,4 +23,10 @@ export const config = {
   forecastMinEvents: positive('FORECAST_MIN_EVENTS', 20),
   /** Une prévision plus vieille que cela n'est plus proposée aux chauffeurs. */
   forecastMaxAgeH: positive('FORECAST_MAX_AGE_H', 36),
+  /** Connexion : échecs tolérés par adresse e-mail et par adresse IP avant blocage temporaire. */
+  loginMaxFailures: positive('LOGIN_MAX_FAILURES', 5),
+  loginMaxFailuresPerIp: positive('LOGIN_MAX_FAILURES_PER_IP', 30),
+  loginWindowS: positive('LOGIN_WINDOW_S', 900),
+  /** Inscriptions par adresse IP et par heure. */
+  registerPerHour: positive('REGISTER_LIMIT_PER_HOUR', 20),
 };
