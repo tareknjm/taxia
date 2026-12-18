@@ -46,5 +46,5 @@ export async function startApi() {
     return app.getUrl();
   };
 
-  return { req, account, db, listen, push: app.get(PushProvider, { strict: false }), jwt: app.get(JwtService, { strict: false }), close: () => app.close() };
+  return { app, req, account, db, listen, push: app.get(PushProvider, { strict: false }), jwt: app.get(JwtService, { strict: false }), close: () => app.close() };
 }
