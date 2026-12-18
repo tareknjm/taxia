@@ -1,0 +1,7 @@
+**/node_modules
+**/.dart_tool
+**/.git
+apps/*/build/*
+!apps/blasa_app/build/web
+apps/api/dist
+backups

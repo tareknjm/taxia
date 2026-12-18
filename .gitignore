@@ -8,3 +8,5 @@ build/
 .vscode/
 __pycache__/
 .venv/
+backups/
+infra/.env
