@@ -133,4 +133,11 @@ void main() {
     await tester.pump();
     expect(seen, const Size(390, 844), reason: 'sur un vrai téléphone, plein écran');
   });
+
+  test('trop d’essais de connexion : le délai est dit en minutes, en français et en arabe', () {
+    final e = ApiException(429, 'too_many_attempts', {'retryAfterS': 700});
+    expect(errorText(e), 'Trop d’essais. Réessaie dans 12 minutes.');
+    expect(errorText(e, ar: true), 'محاولات كثيرة. حاول مجددًا بعد 12 دقائق.');
+    expect(errorText(ApiException(429, 'too_many_attempts', {'retryAfterS': 20})), 'Trop d’essais. Réessaie dans 1 minute.');
+  });
 }

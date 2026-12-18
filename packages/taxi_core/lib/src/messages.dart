@@ -44,6 +44,13 @@ String errorText(Object error, {bool ar = false}) {
       final missing = [for (final t in error.body['missing'] as List) labels[t] ?? t];
       return ar ? 'ينقص: ${missing.join('، ')}.' : 'Il manque : ${missing.join(', ')}.';
     }
+    if (error.code == 'too_many_attempts') {
+      final s = (error.body['retryAfterS'] as num?)?.ceil() ?? 60;
+      final m = (s / 60).ceil();
+      return ar
+          ? 'محاولات كثيرة. حاول مجددًا بعد ${m <= 1 ? 'دقيقة' : '$m دقائق'}.'
+          : 'Trop d’essais. Réessaie dans ${m <= 1 ? '1 minute' : '$m minutes'}.';
+    }
     final known = _errors[error.code];
     if (known != null) return ar ? known.$2 : known.$1;
     return ar ? 'تعذّر تنفيذ الإجراء (${error.code}).' : 'Action impossible (${error.code}).';
