@@ -26,9 +26,14 @@ class City {
 class Stop {
   Stop.fromJson(Json j)
       : name = j['name'],
+        nameAr = j['nameAr'],
         at = _point(j);
   final String name;
+  final String? nameAr;
   final LatLng at;
+
+  /// Le nom arabe s'il existe, sinon le français.
+  String nameFor(bool ar) => ar ? (nameAr ?? name) : name;
 }
 
 class TaxiLine {
@@ -36,13 +41,20 @@ class TaxiLine {
       : id = j['id'],
         cityId = j['cityId'],
         label = j['label'],
+        labelAr = j['labelAr'],
         direction = j['direction'],
+        directionAr = j['directionAr'],
         path = [
           for (final c in j['coordinates'] as List)
             LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()),
         ],
         stops = [for (final s in j['stops'] as List) Stop.fromJson(s)];
   final String id, label, direction;
+  final String? directionAr, labelAr;
+
+  /// Le nom arabe s'il a été saisi, sinon le français.
+  String directionFor(bool ar) => ar ? (directionAr ?? direction) : direction;
+  String labelFor(bool ar) => ar ? (labelAr ?? label) : label;
   final int cityId;
   final List<LatLng> path;
   final List<Stop> stops;
@@ -75,13 +87,20 @@ class Ride {
       : id = j['id'],
         lineId = j['lineId'],
         label = j['label'],
+        labelAr = j['labelAr'],
         direction = j['direction'],
+        directionAr = j['directionAr'],
         capacity = j['capacity'],
         committed = j['committedSeats'],
         onboard = j['onboardSeats'],
         free = j['freeSeats'],
         lastSeq = (j['lastSeq'] as num).toInt();
   final String id, lineId, label, direction;
+  final String? directionAr, labelAr;
+
+  /// Le nom arabe s'il a été saisi, sinon le français.
+  String directionFor(bool ar) => ar ? (directionAr ?? direction) : direction;
+  String labelFor(bool ar) => ar ? (labelAr ?? label) : label;
   final int capacity, committed, onboard, free, lastSeq;
 }
 
@@ -89,6 +108,7 @@ class TaxiOption {
   TaxiOption.fromJson(Json j)
       : rideId = j['rideId'],
         direction = j['direction'],
+        directionAr = j['directionAr'],
         driverName = j['driverName'],
         vehicleModel = j['vehicleModel'],
         freeSeats = j['freeSeats'],
@@ -99,6 +119,10 @@ class TaxiOption {
         ratingCount = j['ratingCount'],
         position = _point(j['position']);
   final String rideId, direction, driverName, vehicleModel;
+  final String? directionAr;
+
+  /// Le nom arabe s'il a été saisi, sinon le français.
+  String directionFor(bool ar) => ar ? (directionAr ?? direction) : direction;
   final int freeSeats, etaSec, detourSec, ratingCount;
   final bool direct;
   final double? rating;
@@ -116,6 +140,7 @@ class Booking {
         partySize = j['partySize'],
         refusalReason = j['refusalReason'],
         direction = j['direction'],
+        directionAr = j['directionAr'],
         driverName = j['driverName'],
         clientName = j['clientName'],
         reviewed = j['reviewed'],
@@ -126,6 +151,10 @@ class Booking {
         _receivedAt = receivedAt ?? DateTime.now();
 
   final String id, reference, state, direction, driverName, clientName;
+  final String? directionAr;
+
+  /// Le nom arabe s'il a été saisi, sinon le français.
+  String directionFor(bool ar) => ar ? (directionAr ?? direction) : direction;
   final String? refusalReason;
   final int version, partySize;
   final bool reviewed;
@@ -189,10 +218,17 @@ class Hotspot {
   Hotspot.fromJson(Json j)
       : lineId = j['lineId'],
         label = j['label'],
+        labelAr = j['labelAr'],
         direction = j['direction'],
+        directionAr = j['directionAr'],
         hour = j['hour'],
         expectedPax = (j['expectedPax'] as num).toDouble();
   final String lineId, label, direction;
+  final String? directionAr, labelAr;
+
+  /// Le nom arabe s'il a été saisi, sinon le français.
+  String directionFor(bool ar) => ar ? (directionAr ?? direction) : direction;
+  String labelFor(bool ar) => ar ? (labelAr ?? label) : label;
   final int hour;
   final double expectedPax;
 }

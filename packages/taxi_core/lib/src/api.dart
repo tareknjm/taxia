@@ -55,6 +55,13 @@ class TaxiApi {
 
   Future<User> me() async => User.fromJson(await _send('GET', '/auth/me'));
 
+  /// Langue du compte : les notifications push sont écrites dans cette langue. Jamais bloquant.
+  Future<void> setLocale(bool ar) async {
+    try {
+      await _send('PUT', '/auth/me/locale', {'locale': ar ? 'ar' : 'fr'});
+    } catch (_) {}
+  }
+
   (String, User) _session(dynamic json) => (json['token'] as String, User.fromJson(json['user']));
 
   // ── Lignes ──

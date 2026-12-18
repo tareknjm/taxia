@@ -140,4 +140,23 @@ void main() {
     expect(errorText(e, ar: true), 'محاولات كثيرة. حاول مجددًا بعد 12 دقائق.');
     expect(errorText(ApiException(429, 'too_many_attempts', {'retryAfterS': 20})), 'Trop d’essais. Réessaie dans 1 minute.');
   });
+
+  test('noms arabes : préférés en arabe, repli sur le français', () {
+    final line = TaxiLine.fromJson({
+      'id': 'l', 'cityId': 1, 'label': 'Ligne 7', 'labelAr': 'الخط 7', 'direction': 'A → B', 'directionAr': 'أ ← ب',
+      'coordinates': [[-6.85, 34.0], [-6.85, 33.95]],
+      'stops': [
+        {'ord': 1, 'name': 'Gare', 'nameAr': 'المحطة', 'lon': -6.85, 'lat': 34.0},
+        {'ord': 2, 'name': 'Centre', 'lon': -6.85, 'lat': 33.95},
+      ],
+    });
+    expect(line.directionFor(true), 'أ ← ب');
+    expect(line.directionFor(false), 'A → B');
+    expect(line.labelFor(true), 'الخط 7');
+    expect(line.stops[0].nameFor(true), 'المحطة');
+    expect(line.stops[1].nameFor(true), 'Centre');
+    final b = Booking.fromJson({...booking(), 'directionAr': 'ب ← أ'});
+    expect(b.directionFor(true), 'ب ← أ');
+    expect(Booking.fromJson(booking()).directionFor(true), 'A → B');
+  });
 }
