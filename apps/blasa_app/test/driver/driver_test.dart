@@ -127,4 +127,22 @@ void main() {
     expect(find.text('التوقعات غير متاحة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('créneaux conseillés : le nom arabe de la ligne en arabe, le français sinon', (tester) async {
+    final h = Hotspots.fromJson({
+      'available': true,
+      'origin': 'real',
+      'slots': [
+        {'lineId': 'l1', 'label': 'Ligne 7', 'labelAr': 'الخط 7', 'direction': 'Agdal → Hay Riad', 'directionAr': 'أكدال ← حي الرياض', 'hour': 8, 'expectedPax': 4.0},
+        {'lineId': 'l2', 'label': 'Ligne 3', 'direction': 'Centre → Océan', 'hour': 9, 'expectedPax': 3.0},
+      ],
+    });
+    await showHotspots(tester, h, locale: const Locale('ar'));
+    expect(find.text('أكدال ← حي الرياض'), findsOneWidget);
+    expect(find.text('Centre → Océan'), findsOneWidget, reason: 'sans nom arabe, le français sert de repli');
+    expect(find.text('Agdal → Hay Riad'), findsNothing);
+    await showHotspots(tester, h);
+    expect(find.text('Agdal → Hay Riad'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

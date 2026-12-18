@@ -46,7 +46,7 @@ class _DriverHomeState extends State<DriverHome> {
         listenable: _driver,
         builder: (context, _) => Scaffold(
           appBar: AppBar(
-            title: Text(_driver.ride?.direction ?? widget.session.user!.name),
+            title: Text(_driver.ride?.directionFor(context.ar) ?? widget.session.user!.name),
             actions: [
               // Se déconnecter pendant une course couperait le suivi des clients.
               if (_driver.ride == null)

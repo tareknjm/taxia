@@ -81,8 +81,8 @@ class _OpenRideScreenState extends State<OpenRideScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: ChoiceRow(
-                    title: line.direction,
-                    subtitle: line.label,
+                    title: line.directionFor(context.ar),
+                    subtitle: line.labelFor(context.ar),
                     selected: line.id == _chosen?.id,
                     onTap: () => setState(() => _chosen = line),
                   ),
@@ -148,7 +148,7 @@ class HotspotsCard extends StatelessWidget {
                       child: Row(spacing: 12, children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(s.direction, style: text.titleMedium),
+                            Text(s.directionFor(context.ar), style: text.titleMedium),
                             Text(
                               context.t('${hours(s.hour)} · environ ${s.expectedPax.round()} passagers', '${hours(s.hour)} · نحو ${s.expectedPax.round()} ركاب'),
                               style: text.bodySmall,

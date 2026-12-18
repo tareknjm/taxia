@@ -50,7 +50,7 @@ class BookingPanel extends StatelessWidget {
             Text(detail, style: text.bodyLarge),
             if (client.taxi case final taxi?) _TaxiInfo(taxi),
             const SizedBox(height: 8),
-            Text('${b.reference} · ${context.passengers(b.partySize)} · ${b.direction}', style: text.bodySmall),
+            Text('${b.reference} · ${context.passengers(b.partySize)} · ${b.directionFor(context.ar)}', style: text.bodySmall),
             if (cash) ...[
               const SizedBox(height: 12),
               CashBanner(context.t('Tu paies en espèces au chauffeur, à bord.', 'تدفع نقدًا للسائق داخل السيارة.')),

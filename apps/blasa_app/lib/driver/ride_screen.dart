@@ -132,7 +132,10 @@ class RequestCard extends StatelessWidget {
             ]),
           ),
         ]),
-        TripRoute(from: booking.direction.split(' → ').first, to: booking.direction.split(' → ').last),
+        TripRoute(
+          from: booking.directionFor(context.ar).split(RegExp(r'\s*[→←]\s*')).first,
+          to: booking.directionFor(context.ar).split(RegExp(r'\s*[→←]\s*')).last,
+        ),
         Row(key: ValueKey(booking.id), spacing: 12, children: [
           Expanded(
               flex: 3,

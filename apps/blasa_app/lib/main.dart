@@ -17,13 +17,40 @@ class BlasaApp extends StatelessWidget {
         home: AppGate(
           session: session,
           title: 'Blasa',
-          home: (_) => switch (session.user!.role) {
+          home: (_) => _LocaleSync(session: session, child: switch (session.user!.role) {
             'driver' => DriverHome(session: session),
             'client' => HomeScreen(session: session),
             _ => _BackOfficeOnly(session: session),
-          },
+          }),
         ),
       );
+}
+
+/// Prévient le serveur de la langue de l'écran, pour que les notifications arrivent dans la même langue.
+class _LocaleSync extends StatefulWidget {
+  const _LocaleSync({required this.session, required this.child});
+  final Session session;
+  final Widget child;
+
+  @override
+  State<_LocaleSync> createState() => _LocaleSyncState();
+}
+
+class _LocaleSyncState extends State<_LocaleSync> {
+  bool? _sent;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ar = context.ar;
+    if (_sent != ar) {
+      _sent = ar;
+      widget.session.api.setLocale(ar);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Les comptes d'administration et de support travaillent dans le back-office, pas sur mobile.

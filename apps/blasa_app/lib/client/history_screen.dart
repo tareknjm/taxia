@@ -71,7 +71,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Widget _trip(Booking b) {
     final text = Theme.of(context).textTheme;
-    final parts = b.direction.split('→');
+    final direction = b.directionFor(context.ar);
+    final parts = direction.split(RegExp(r'\s*[→←]\s*'));
     return SurfaceCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         Row(spacing: 8, children: [
@@ -81,7 +82,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         if (parts.length == 2)
           TripRoute(from: parts[0].trim(), to: parts[1].trim())
         else
-          Text(b.direction, style: text.titleMedium),
+          Text(direction, style: text.titleMedium),
         Text('${context.passengers(b.partySize)} · ${b.driverName} · ${b.reference}', style: text.bodySmall),
         Row(spacing: 8, children: [
           if (b.state == 'dropped' && !b.reviewed)
