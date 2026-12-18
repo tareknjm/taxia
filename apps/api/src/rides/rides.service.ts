@@ -15,7 +15,7 @@ export const positionSchema = pointSchema.extend({
 });
 
 const SELECT = `
-  SELECT r.id, r.state, r.line_id AS "lineId", l.label, l.direction,
+  SELECT r.id, r.state, r.line_id AS "lineId", l.label, l.direction, l.label_ar AS "labelAr", l.direction_ar AS "directionAr",
          r.capacity_offered AS capacity, r.committed_seats AS "committedSeats",
          r.onboard_seats AS "onboardSeats",
          r.capacity_offered - r.committed_seats - r.onboard_seats AS "freeSeats",

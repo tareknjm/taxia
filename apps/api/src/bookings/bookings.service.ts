@@ -31,7 +31,8 @@ const SELECT = `
               THEN greatest(0, ceil(extract(epoch FROM b.expires_at - now())))::int END AS "secondsLeft",
          json_build_object('lon', ST_X(b.pickup), 'lat', ST_Y(b.pickup)) AS pickup,
          json_build_object('lon', ST_X(b.dropoff), 'lat', ST_Y(b.dropoff)) AS dropoff,
-         l.label, l.direction, d.display_name AS "driverName", c.display_name AS "clientName",
+         l.label, l.direction, l.label_ar AS "labelAr", l.direction_ar AS "directionAr",
+         d.display_name AS "driverName", c.display_name AS "clientName",
          EXISTS (SELECT 1 FROM reviews v WHERE v.booking_id = b.id) AS reviewed,
          b.created_at AS "createdAt"
   FROM bookings b

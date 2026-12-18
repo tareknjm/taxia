@@ -45,7 +45,7 @@ export class LinesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodPipe(reverseSchema)) body: z.infer<typeof reverseSchema>,
   ) {
-    return this.lines.reverse(user.id, id, body.direction);
+    return this.lines.reverse(user.id, id, body.direction, body.directionAr);
   }
 
   @Roles('admin')

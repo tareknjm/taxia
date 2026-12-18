@@ -134,7 +134,7 @@ export class ForecastService {
   async hotspots() {
     try {
       const { rows } = await this.db.query(
-        `SELECT f.line_id AS "lineId", l.label, l.direction, f.slot_start AS "slotStart",
+        `SELECT f.line_id AS "lineId", l.label, l.direction, l.label_ar AS "labelAr", l.direction_ar AS "directionAr", f.slot_start AS "slotStart",
                 extract(hour FROM f.slot_start AT TIME ZONE $1)::int AS hour,
                 f.expected_pax::float8 AS "expectedPax", f.origin, f.computed_at AS "computedAt"
          FROM forecasts f JOIN lines l ON l.id = f.line_id AND l.published

@@ -44,7 +44,7 @@ export class SearchService {
        ), compatible AS (
          SELECT r.id, r.driver_id, r.last_position, r.last_position_at, r.last_progress,
                 r.capacity_offered - r.committed_seats - r.onboard_seats AS free_seats,
-                l.id AS line_id, l.label, l.direction, u.display_name, v.model, p.speed,
+                l.id AS line_id, l.label, l.direction, l.label_ar, l.direction_ar, u.display_name, v.model, p.speed,
                 ST_Length(l.geom::geography) AS length_m,
                 fn_line_progress(l.geom, p.pickup) AS pickup_progress,
                 fn_line_progress(l.geom, p.dropoff) AS dropoff_progress,
@@ -66,7 +66,7 @@ export class SearchService {
          FROM compatible
          WHERE pickup_progress > last_progress AND dropoff_progress > pickup_progress
        )
-       SELECT t.id AS "rideId", t.line_id AS "lineId", t.label, t.direction,
+       SELECT t.id AS "rideId", t.line_id AS "lineId", t.label, t.direction, t.label_ar AS "labelAr", t.direction_ar AS "directionAr",
               t.pickup_progress AS "pickupProgress", t.dropoff_progress AS "dropoffProgress",
               t.display_name AS "driverName", t.model AS "vehicleModel", t.free_seats AS "freeSeats",
               CASE WHEN t.detour_s = 0 THEN 'direct' ELSE 'crossed' END AS kind,

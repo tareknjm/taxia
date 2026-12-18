@@ -17,18 +17,25 @@ export const lineSchema = z.object({
   cityId: z.number().int().positive(),
   label: z.string().trim().min(1).max(80),
   direction: z.string().trim().min(3).max(120),
+  /** Noms en arabe, facultatifs : l'application arabe les préfère, sinon elle affiche le français. */
+  labelAr: z.string().trim().min(1).max(80).optional(),
+  directionAr: z.string().trim().min(3).max(120).optional(),
   /** Tracé GeoJSON : [longitude, latitude], dans le sens de circulation. */
   coordinates: z.array(z.tuple([lonSchema, latSchema])).min(2).max(5000),
-  stops: z.array(z.object({ name: z.string().trim().min(1).max(80), lon: lonSchema, lat: latSchema })).min(2).max(100),
+  stops: z.array(z.object({ name: z.string().trim().min(1).max(80), nameAr: z.string().trim().min(1).max(80).optional(), lon: lonSchema, lat: latSchema })).min(2).max(100),
 });
-export const reverseSchema = z.object({ direction: z.string().trim().min(3).max(120) });
+export const reverseSchema = z.object({
+  direction: z.string().trim().min(3).max(120),
+  directionAr: z.string().trim().min(3).max(120).optional(),
+});
 type LineInput = z.infer<typeof lineSchema>;
 
 const SELECT = `
-  SELECT l.id, l.city_id AS "cityId", l.label, l.direction, l.version, l.published,
+  SELECT l.id, l.city_id AS "cityId", l.label, l.direction, l.label_ar AS "labelAr", l.direction_ar AS "directionAr",
+         l.version, l.published,
          ST_AsGeoJSON(l.geom)::json -> 'coordinates' AS coordinates,
          round(ST_Length(l.geom::geography)) AS "lengthM",
-         (SELECT coalesce(json_agg(json_build_object('ord', s.ord, 'name', s.name, 'lon', ST_X(s.geom),
+         (SELECT coalesce(json_agg(json_build_object('ord', s.ord, 'name', s.name, 'nameAr', s.name_ar, 'lon', ST_X(s.geom),
                    'lat', ST_Y(s.geom), 'progress', s.progress) ORDER BY s.ord), '[]')
           FROM line_stops s WHERE s.line_id = l.id) AS stops
   FROM lines l`;
@@ -74,15 +81,19 @@ export class LinesService {
   }
 
   /** Crée le sens inverse en brouillon : tracé et ordre des arrêts retournés (BF1-US04). */
-  async reverse(adminId: string, id: string, direction: string) {
+  async reverse(adminId: string, id: string, direction: string, directionAr?: string) {
     const line = await this.get(id, true);
     if (direction === line.direction) throw new ConflictException('same_direction');
     return this.create(adminId, {
       cityId: line.cityId,
       label: line.label,
       direction,
+      labelAr: line.labelAr ?? undefined,
+      directionAr,
       coordinates: [...line.coordinates].reverse(),
-      stops: [...line.stops].reverse().map(({ name, lon, lat }: LineInput['stops'][number]) => ({ name, lon, lat })),
+      stops: [...line.stops]
+        .reverse()
+        .map(({ name, nameAr, lon, lat }: LineInput['stops'][number]) => ({ name, nameAr: nameAr ?? undefined, lon, lat })),
     });
   }
 
@@ -114,12 +125,13 @@ export class LinesService {
         if (!city.rowCount) throw new NotFoundException('city_not_found');
         const geojson = JSON.stringify({ type: 'LineString', coordinates: input.coordinates });
         const { rows } = await c.query(
-          `INSERT INTO lines (city_id, label, direction, geom, version)
+          `INSERT INTO lines (city_id, label, direction, geom, version, label_ar, direction_ar)
            SELECT $1, $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326),
                   COALESCE((SELECT max(version) FROM lines
-                            WHERE city_id = $1 AND label = $2 AND direction = $3), 0) + 1
+                            WHERE city_id = $1 AND label = $2 AND direction = $3), 0) + 1,
+                  $5, $6
            RETURNING id, ST_Length(geom::geography) AS length`,
-          [input.cityId, input.label, input.direction, geojson],
+          [input.cityId, input.label, input.direction, geojson, input.labelAr ?? null, input.directionAr ?? null],
         );
         if (!(rows[0].length > 0)) throw new UnprocessableEntityException({ error: 'empty_line' });
         await this.insertStops(c, rows[0].id, input.stops);
@@ -148,9 +160,9 @@ export class LinesService {
         throw new UnprocessableEntityException({ error: 'stop_out_of_order', stop: stop.name });
       previous = progress;
       await c.query(
-        `INSERT INTO line_stops (line_id, ord, name, geom, progress)
-         VALUES ($1, $2, $3, ST_SetSRID(ST_MakePoint($4, $5), 4326), $6)`,
-        [lineId, i + 1, stop.name, stop.lon, stop.lat, progress],
+        `INSERT INTO line_stops (line_id, ord, name, geom, progress, name_ar)
+         VALUES ($1, $2, $3, ST_SetSRID(ST_MakePoint($4, $5), 4326), $6, $7)`,
+        [lineId, i + 1, stop.name, stop.lon, stop.lat, progress, stop.nameAr ?? null],
       );
     }
   }
