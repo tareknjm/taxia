@@ -75,7 +75,7 @@ test('toutes les routes réservées à un rôle refusent les trois autres rôles
 
 test('les routes sans rôle déclaré sont exactement la liste connue (consultation commune)', () => {
   const noRole = routes().filter((r) => !r.pub && !r.roles).map((r) => `${r.method} ${r.path}`).sort();
-  assert.deepEqual(noRole, ['GET /auth/me', 'GET /cities', 'GET /cities/:id/lines', 'GET /lines/:id']);
+  assert.deepEqual(noRole, ['GET /auth/me', 'GET /cities', 'GET /cities/:id/lines', 'GET /lines/:id', 'PUT /auth/me/locale']);
 });
 
 test('un compte suspendu est refusé partout, sauf là où il termine ce qui est engagé', async () => {

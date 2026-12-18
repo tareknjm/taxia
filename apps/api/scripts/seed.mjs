@@ -20,11 +20,13 @@ const ACCOUNTS = {
 const LINE = {
   label: 'Agdal – Hay Riad (provisoire)',
   direction: 'Agdal → Hay Riad',
+  labelAr: 'أكدال – حي الرياض (مؤقت)',
+  directionAr: 'أكدال ← حي الرياض',
   coordinates: [[-6.8490, 33.9985], [-6.8530, 33.9900], [-6.8585, 33.9800], [-6.8650, 33.9700], [-6.8720, 33.9590]],
   stops: [
-    { name: 'Agdal', lon: -6.8490, lat: 33.9985 },
-    { name: 'Arrêt intermédiaire', lon: -6.8585, lat: 33.9800 },
-    { name: 'Hay Riad', lon: -6.8720, lat: 33.9590 },
+    { name: 'Agdal', nameAr: 'أكدال', lon: -6.8490, lat: 33.9985 },
+    { name: 'Arrêt intermédiaire', nameAr: 'محطة وسطى', lon: -6.8585, lat: 33.9800 },
+    { name: 'Hay Riad', nameAr: 'حي الرياض', lon: -6.8720, lat: 33.9590 },
   ],
 };
 
@@ -70,9 +72,22 @@ try {
   for (const line of [LINE]) {
     if (lines.some((l) => l.published && l.direction === line.direction)) continue;
     const there = await must('POST', '/lines', tokens.admin, { ...line, cityId: rabat.id });
-    const back = await must('POST', `/lines/${there.id}/reverse`, tokens.admin, { direction: 'Hay Riad → Agdal' });
+    const back = await must('POST', `/lines/${there.id}/reverse`, tokens.admin, { direction: 'Hay Riad → Agdal', directionAr: 'حي الرياض ← أكدال' });
     for (const l of [there, back]) await must('POST', `/lines/${l.id}/publish`, tokens.admin);
   }
+
+  // Lignes déjà créées avant l'arabe : on complète sans rien écraser.
+  await db.query(
+    `UPDATE lines SET label_ar = $1, direction_ar = CASE direction WHEN $2 THEN $3 WHEN $4 THEN $5 END
+     WHERE label = $6 AND label_ar IS NULL`,
+    [LINE.labelAr, 'Agdal → Hay Riad', LINE.directionAr, 'Hay Riad → Agdal', 'حي الرياض ← أكدال', LINE.label],
+  );
+  await db.query(
+    `UPDATE line_stops s SET name_ar = CASE s.name WHEN 'Agdal' THEN 'أكدال' WHEN 'Hay Riad' THEN 'حي الرياض'
+                                               WHEN 'Arrêt intermédiaire' THEN 'محطة وسطى' END
+     FROM lines l WHERE l.id = s.line_id AND l.label = $1 AND s.name_ar IS NULL`,
+    [LINE.label],
+  );
 
   const dossier = await call('GET', '/dossiers/me', tokens.driver);
   if (dossier.status === 404) {
