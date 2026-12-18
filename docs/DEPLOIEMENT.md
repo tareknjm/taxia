@@ -32,3 +32,6 @@ L'API **refuse de démarrer** en production si `JWT_SECRET` est court ou de dém
 ## Reste à faire côté sécurité
 - Audit externe, rotation des secrets, journalisation centralisée.
 - Compteurs de tentatives partagés si plusieurs instances.
+
+## Carte
+Les tuiles OpenStreetMap sont recolorées dans l'application (sable et encre le jour, nuit la nuit) : voir `blasaTileFilter` et le rendu de référence `packages/taxi_core/test/goldens/tuiles_blasa.png`. Ce n'est pas un style vectoriel : un vrai style maison (MapLibre / Protomaps) reste possible plus tard. L'usage intensif des tuiles publiques d'OpenStreetMap est limité par sa politique : prévoir un fournisseur de tuiles dédié en production.
