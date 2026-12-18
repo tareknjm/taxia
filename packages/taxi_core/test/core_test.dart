@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -114,5 +115,22 @@ void main() {
     }
     final down = TaxiApi(baseUrl: 'http://test', client: MockClient((r) async => throw http.ClientException('off')));
     expect((await down.hotspots()).available, false);
+  });
+
+  testWidgets('sur un grand écran, l’application garde la taille d’un téléphone', (tester) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Size? seen;
+    await tester.pumpWidget(TaxiApp(title: 't', home: Builder(builder: (context) {
+      seen = MediaQuery.sizeOf(context);
+      return const Scaffold(body: Text('Blasa'));
+    })));
+    expect(seen, const Size(PhoneFrame.width, PhoneFrame.maxHeight));
+    expect(tester.getSize(find.byType(Scaffold)).width, lessThanOrEqualTo(PhoneFrame.width));
+
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pump();
+    expect(seen, const Size(390, 844), reason: 'sur un vrai téléphone, plein écran');
   });
 }
