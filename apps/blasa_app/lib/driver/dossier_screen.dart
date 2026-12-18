@@ -42,11 +42,44 @@ class _DossierScreenState extends State<DossierScreen> {
     });
   }
 
-  Widget _field(TextEditingController c, String label, {int min = 3}) => TextFormField(
-        controller: c,
-        decoration: InputDecoration(labelText: label),
-        validator: (v) => (v ?? '').trim().length < min ? context.t('$min caractères au minimum', '$min أحرف على الأقل') : null,
-      );
+  String? _min(String? v, int min) =>
+      (v ?? '').trim().length < min ? context.t('$min caractères au minimum', '$min أحرف على الأقل') : null;
+
+  static const _docIcons = {
+    'permis': Icons.badge_outlined,
+    'carte_grise': Icons.description_outlined,
+    'agrement': Icons.verified_outlined,
+    'assurance': Icons.shield_outlined,
+  };
+
+  /// Trois étapes, comme la maquette : toi, ton véhicule, tes pièces.
+  int get _step {
+    var done = 0;
+    if (_license.text.trim().length >= 3) done++;
+    if (_plate.text.trim().length >= 3 && _model.text.trim().length >= 2) done++;
+    if (_documents.values.every((c) => c.text.trim().isNotEmpty)) done++;
+    return done;
+  }
+
+  Widget _docCard(String type) {
+    final text = Theme.of(context).textTheme;
+    final filled = _documents[type]!.text.trim().isNotEmpty;
+    return SurfaceCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+        Row(spacing: 12, children: [
+          Icon(_docIcons[type] ?? Icons.description_outlined, color: context.colors.text),
+          Expanded(child: Text((context.ar ? dossierDocumentsAr[type] : dossierDocuments[type])!, style: text.titleMedium)),
+          StateChip(filled ? context.t('Renseignée', 'مُدخلة') : context.t('À compléter', 'ناقصة'),
+              tone: filled ? BlasaTone.success : BlasaTone.warning),
+        ]),
+        BlasaField(
+          controller: _documents[type],
+          label: context.t('Référence', 'المرجع'),
+          onChanged: (_) => setState(() {}),
+        ),
+      ]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +92,7 @@ class _DossierScreenState extends State<DossierScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, spacing: 24, children: [
             OutcomeView(
                 icon: Icons.hourglass_top_rounded,
+                tone: BlasaTone.info,
                 title: context.t('On vérifie tes documents', 'نراجع وثائقك'),
                 message: context.t('Tu pourras rouler dès qu’un administrateur aura approuvé ton dossier.', 'ستتمكن من العمل فور موافقة المسؤول على ملفك.')),
             ActionButton(context.t('Vérifier la décision', 'تحقق من القرار'), onPressed: widget.driver.reloadDossier),
@@ -68,21 +102,61 @@ class _DossierScreenState extends State<DossierScreen> {
     }
     return Form(
       key: _form,
-      child: ListView(padding: const EdgeInsets.all(blasaEdge), children: [
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
-          Text(context.t('Ton dossier', 'ملفك'), style: text.displayMedium),
-          if (dossier?.state == 'rejected')
-            StatusBanner(context.t('Dossier refusé : ${dossier!.reason}. Corrige-le, puis renvoie-le.', 'رُفض الملف: ${dossier.reason}. صحّحه ثم أعد إرساله.'), tone: BlasaTone.danger, icon: Icons.error_outline_rounded),
-          _field(_license, context.t('Numéro d’agrément', 'رقم الرخصة')),
-          _field(_plate, context.t('Immatriculation', 'رقم اللوحة')),
-          _field(_model, context.t('Modèle du véhicule', 'طراز السيارة'), min: 2),
-          SeatPicker(label: context.t('Places passagers', 'مقاعد الركاب'), value: _seats, onChanged: (v) => setState(() => _seats = v)),
-          SectionLabel(context.t('Pièces', 'الوثائق')),
-          Text(context.t('Indique la référence de chaque pièce. L’envoi de photos arrivera plus tard.', 'أدخل مرجع كل وثيقة. إرسال الصور سيأتي لاحقًا.'), style: text.bodyMedium),
-          for (final type in dossierDocuments.keys)
-            TextField(controller: _documents[type], decoration: InputDecoration(labelText: context.ar ? dossierDocumentsAr[type] : dossierDocuments[type])),
-          ActionButton(context.t('Envoyer le dossier', 'إرسال الملف'), onPressed: _submit),
-        ]),
+      child: Column(children: [
+        Expanded(
+          child: ListView(padding: const EdgeInsets.fromLTRB(blasaEdge, 8, blasaEdge, 24), children: [
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+              Text(context.t('Ton dossier', 'ملفك'), style: text.displaySmall),
+              Text(context.t('Trois étapes pour commencer à rouler', 'ثلاث خطوات لتبدأ العمل'), style: text.bodyLarge?.copyWith(color: context.colors.muted)),
+              StepBar(step: _step, total: 3),
+              if (dossier?.state == 'rejected')
+                StatusBanner(context.t('Dossier refusé : ${dossier!.reason}. Corrige-le, puis renvoie-le.', 'رُفض الملف: ${dossier.reason}. صحّحه ثم أعد إرساله.'), tone: BlasaTone.danger, icon: Icons.error_outline_rounded),
+              SectionLabel(context.t('Toi', 'أنت')),
+              SurfaceCard(
+                child: BlasaField(
+                  controller: _license,
+                  label: context.t('Numéro d’agrément', 'رقم الرخصة'),
+                  prefixIcon: Icons.badge_outlined,
+                  onChanged: (_) => setState(() {}),
+                  validator: (v) => _min(v, 3),
+                ),
+              ),
+              SectionLabel(context.t('Ton véhicule', 'سيارتك')),
+              SurfaceCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [
+                  BlasaField(
+                    controller: _plate,
+                    label: context.t('Immatriculation', 'رقم اللوحة'),
+                    hint: '12345-A-6',
+                    prefixIcon: Icons.pin_outlined,
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) => _min(v, 3),
+                  ),
+                  BlasaField(
+                    controller: _model,
+                    label: context.t('Modèle du véhicule', 'طراز السيارة'),
+                    hint: 'Dacia Lodgy',
+                    prefixIcon: Icons.airport_shuttle_outlined,
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) => _min(v, 2),
+                  ),
+                  SeatPicker(label: context.t('Places passagers', 'مقاعد الركاب'), value: _seats, onChanged: (v) => setState(() => _seats = v)),
+                ]),
+              ),
+              SectionLabel(context.t('Tes pièces', 'وثائقك')),
+              for (final type in dossierDocuments.keys) _docCard(type),
+              Note(context.t('Indique la référence de chaque pièce ; l’envoi de photos arrivera plus tard. Réponse sous 48 h.',
+                  'أدخل مرجع كل وثيقة؛ إرسال الصور سيأتي لاحقًا. الرد خلال 48 ساعة.')),
+            ]),
+          ]),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(blasaEdge, 8, blasaEdge, 16),
+            child: ActionButton(context.t('Envoyer le dossier', 'إرسال الملف'), onPressed: _submit),
+          ),
+        ),
       ]),
     );
   }
