@@ -111,9 +111,10 @@ test('le service d’envoi remet au fournisseur le texte dans la langue du compt
   try {
     const user = await api.account('client');
     await api.req('PUT', '/auth/me/locale', { token: user.token, body: { locale: 'ar' } });
-    // Notification écrite à la main et reprise aussitôt : les autres processus de test partagent la base.
+    // Notification écrite à la main et datée du passé : elle passe en tête du lot (trié par échéance), même si la base
+    // de test garde un arriéré d'envois d'autres tests. Les autres processus de test partagent la base.
     await api.db.query(
-      `INSERT INTO notifications (user_id, event, payload, next_attempt_at) VALUES ($1, 'booking.accepted', '{}', now())`, [user.id]);
+      `INSERT INTO notifications (user_id, event, payload, next_attempt_at) VALUES ($1, 'booking.accepted', '{}', now() - interval '100 years')`, [user.id]);
     await service.tick();
     const message = sent.find((m) => m.userId === user.id);
     assert.ok(message, 'une notification est remise au fournisseur : ' + JSON.stringify(sent));
@@ -123,7 +124,7 @@ test('le service d’envoi remet au fournisseur le texte dans la langue du compt
 
     const fr = await api.account('client');
     await api.db.query(
-      `INSERT INTO notifications (user_id, event, payload, next_attempt_at) VALUES ($1, 'booking.accepted', '{}', now())`, [fr.id]);
+      `INSERT INTO notifications (user_id, event, payload, next_attempt_at) VALUES ($1, 'booking.accepted', '{}', now() - interval '100 years')`, [fr.id]);
     await service.tick();
     const french = sent.find((m) => m.userId === fr.id);
     assert.equal(french.locale, 'fr');
