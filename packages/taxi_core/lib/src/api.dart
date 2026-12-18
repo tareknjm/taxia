@@ -8,10 +8,12 @@ import 'package:uuid/uuid.dart';
 
 import 'models.dart';
 
-/// Adresse de l'API : `--dart-define=API_URL=http://192.168.1.10:3100` pour un vrai téléphone.
+/// Adresse de l'API : celle de la page sur le web ; `--dart-define=API_URL=http://192.168.1.10:3100` pour un vrai téléphone.
 String get defaultApiUrl {
   const configured = String.fromEnvironment('API_URL');
   if (configured.isNotEmpty) return configured;
+  // Sur le web, l'application est servie par l'API elle-même : même adresse.
+  if (kIsWeb) return Uri.base.origin;
   // L'émulateur Android voit le PC à l'adresse 10.0.2.2.
   return !kIsWeb && defaultTargetPlatform == TargetPlatform.android
       ? 'http://10.0.2.2:3100'

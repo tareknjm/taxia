@@ -139,6 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController(), _password = TextEditingController(), _name = TextEditingController();
   bool _creating = false;
+  String _role = 'client';
 
   @override
   void dispose() {
@@ -152,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_form.currentState!.validate()) return;
     final email = _email.text.trim();
     await (_creating
-        ? widget.session.register(email, _password.text, _name.text.trim())
+        ? widget.session.register(email, _password.text, _name.text.trim(), as: _role)
         : widget.session.login(email, _password.text));
   }
 
@@ -174,6 +175,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(widget.title, style: text.displayMedium),
                     Text(_creating ? context.t('Crée ton compte en 30 secondes.', 'أنشئ حسابك في 30 ثانية.') : context.t('Content de te revoir.', 'سعيد برؤيتك من جديد.'),
                         style: text.bodyLarge?.copyWith(color: context.colors.muted)),
+                    if (_creating && widget.session.role == null)
+                      SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(value: 'client', icon: const Icon(Icons.luggage_outlined), label: Text(context.t('Je voyage', 'أسافر'))),
+                          ButtonSegment(value: 'driver', icon: const Icon(Icons.local_taxi_outlined), label: Text(context.t('Je conduis', 'أقود'))),
+                        ],
+                        selected: {_role},
+                        onSelectionChanged: (s) => setState(() => _role = s.first),
+                      ),
                     if (_creating)
                       TextFormField(
                         controller: _name,
