@@ -159,4 +159,29 @@ void main() {
     expect(b.directionFor(true), 'ب ← أ');
     expect(Booking.fromJson(booking()).directionFor(true), 'A → B');
   });
+
+  test('style de carte : le blanc devient sable, le noir devient encre ; sombre : le fond devient nuit', () {
+    Color apply(List<double> m, Color c) {
+      final p = [c.r * 255, c.g * 255, c.b * 255];
+      double row(int r) => (m[r * 5] * p[0] + m[r * 5 + 1] * p[1] + m[r * 5 + 2] * p[2] + m[r * 5 + 4]).clamp(0, 255);
+      return Color.fromARGB(255, row(0).round(), row(1).round(), row(2).round());
+    }
+
+    int near(int a, int b) => (a - b).abs();
+    final light = tintMatrix(dark: BlasaPalette.encre, light: BlasaPalette.sable, mix: 1);
+    final white = apply(light, Colors.white), black = apply(light, Colors.black);
+    expect(near((white.r * 255).round(), (BlasaPalette.sable.r * 255).round()), lessThanOrEqualTo(1));
+    expect(near((black.b * 255).round(), (BlasaPalette.encre.b * 255).round()), lessThanOrEqualTo(1));
+
+    const nuit = BlasaPalette.nuit;
+    final dark = tintMatrix(dark: nuit, light: const Color(0xFF8B8FB5), invert: true, mix: 1);
+    final bg = apply(dark, Colors.white), ink = apply(dark, Colors.black);
+    expect(near((bg.r * 255).round(), (nuit.r * 255).round()), lessThanOrEqualTo(1), reason: 'un fond clair devient nuit');
+    expect(ink.b, greaterThan(bg.b), reason: 'le texte noir ressort en clair sur la nuit');
+
+    // Mélange partiel : la couleur d'origine reste en partie (l'eau reste un peu bleue).
+    final water = apply(tintMatrix(dark: BlasaPalette.encre, light: BlasaPalette.sable, mix: 0.7), const Color(0xFFAAD3DF));
+    expect(water.b, greaterThan(water.r));
+    expect(light.length, 20);
+  });
 }

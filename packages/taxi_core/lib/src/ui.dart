@@ -50,6 +50,36 @@ class TaxiApp extends StatelessWidget {
       );
 }
 
+/// Matrice de couleur : la luminance de chaque pixel est redessinée entre [dark] et [light], puis mélangée
+/// à l'original à hauteur de [mix] (le reste garde un peu de vert pour les parcs et de bleu pour l'eau).
+/// Opère sur 0–255, comme `ColorFilter.matrix`.
+List<double> tintMatrix({required Color dark, required Color light, bool invert = false, double mix = 0.7}) {
+  const lr = 0.2126, lg = 0.7152, lb = 0.0722;
+  final from = [dark.r * 255, dark.g * 255, dark.b * 255];
+  final to = [light.r * 255, light.g * 255, light.b * 255];
+  final rows = <double>[];
+  for (var ch = 0; ch < 3; ch++) {
+    // sortie = from + (to - from) * L, où L est la luminance (inversée pour le mode sombre)
+    final k = (to[ch] - from[ch]) / 255;
+    final lumaWeights = [lr, lg, lb];
+    final w = [
+      for (var i = 0; i < 3; i++)
+        (1 - mix) * (i == ch ? 1.0 : 0.0) + mix * k * (invert ? -lumaWeights[i] : lumaWeights[i]),
+    ];
+    final offset = mix * (from[ch] + (invert ? (to[ch] - from[ch]) : 0));
+    rows.addAll([...w, 0, offset]);
+  }
+  rows.addAll([0, 0, 0, 1, 0]);
+  return rows;
+}
+
+/// Filtre des tuiles de la carte aux couleurs de la charte.
+ColorFilter blasaTileFilter({required bool dark}) => ColorFilter.matrix(dark
+    // Sombre : fond nuit, traits et libellés en gris-violet clair.
+    ? tintMatrix(dark: BlasaPalette.nuit, light: const Color(0xFF8B8FB5), invert: true, mix: 0.85)
+    // Clair : fond sable, traits encre.
+    : tintMatrix(dark: BlasaPalette.encre, light: BlasaPalette.sable, mix: 0.7));
+
 /// Sur un écran large (ordinateur, tablette), l'application garde la taille d'un téléphone,
 /// centrée : c'est le format pour lequel tous les écrans sont dessinés.
 class PhoneFrame extends StatelessWidget {
@@ -347,15 +377,8 @@ class TaxiMap extends StatelessWidget {
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'ma.taxia.app',
-          // Fond sombre : on inverse les tuiles claires, faute de style maison.
-          tileBuilder: dark
-              ? (context, tile, _) => ColorFiltered(
-                    colorFilter: const ColorFilter.matrix(<double>[
-                      -0.9, 0, 0, 0, 255, 0, -0.9, 0, 0, 255, 0, 0, -0.9, 0, 255, 0, 0, 0, 1, 0,
-                    ]),
-                    child: tile,
-                  )
-              : null,
+          // Style Blasa : les tuiles OpenStreetMap sont ramenées aux couleurs de la charte (sable, encre, nuit).
+          tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: blasaTileFilter(dark: dark), child: tile),
         ),
         PolylineLayer(polylines: [
           for (final l in lines) Polyline(points: l.path, color: c.text, strokeWidth: 9, strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round),
