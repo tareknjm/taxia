@@ -37,15 +37,54 @@ class TaxiApp extends StatelessWidget {
         theme: taxiTheme(),
         darkTheme: taxiTheme(brightness: Brightness.dark),
         // Les polices dépendent de la langue : le thème est refait une fois la langue connue.
-        builder: (context, child) => Theme(
-          data: taxiTheme(
-            brightness: Theme.of(context).brightness,
-            locale: Localizations.localeOf(context),
+        builder: (context, child) => PhoneFrame(
+          child: Theme(
+            data: taxiTheme(
+              brightness: Theme.of(context).brightness,
+              locale: Localizations.localeOf(context),
+            ),
+            child: child!,
           ),
-          child: child!,
         ),
         home: home,
       );
+}
+
+/// Sur un écran large (ordinateur, tablette), l'application garde la taille d'un téléphone,
+/// centrée : c'est le format pour lequel tous les écrans sont dessinés.
+class PhoneFrame extends StatelessWidget {
+  const PhoneFrame({super.key, required this.child});
+  final Widget child;
+
+  static const width = 412.0, maxHeight = 900.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        if (box.maxWidth < 600) return child;
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final height = box.maxHeight > maxHeight + 48 ? maxHeight : box.maxHeight;
+        final framed = height < box.maxHeight;
+        final media = MediaQuery.of(context);
+        return ColoredBox(
+          color: dark ? const Color(0xFF05060C) : const Color(0xFFE7DFCF),
+          child: Center(
+            child: Container(
+              width: width,
+              height: height,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(framed ? 36 : 0),
+                border: framed ? Border.all(color: dark ? const Color(0xFF2A2C3A) : BlasaPalette.encre, width: 6) : null,
+                boxShadow: const [BoxShadow(blurRadius: 40, color: Color(0x40000000), offset: Offset(0, 16))],
+              ),
+              child: MediaQuery(
+                data: media.copyWith(size: Size(width, height), padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero),
+                child: child,
+              ),
+            ),
+          ),
+        );
+      });
 }
 
 /// Exécute une action et affiche l'erreur éventuelle ; renvoie `true` si elle a réussi.
@@ -186,23 +225,29 @@ class _LoginScreenState extends State<LoginScreen> {
                         onSelectionChanged: (s) => setState(() => _role = s.first),
                       ),
                     if (_creating)
-                      TextFormField(
+                      BlasaField(
                         controller: _name,
-                        decoration: InputDecoration(labelText: context.t('Ton prénom', 'اسمك')),
+                        label: context.t('Ton prénom', 'اسمك'),
+                        prefixIcon: Icons.person_outline_rounded,
+                        autofillHints: const [AutofillHints.givenName],
                         validator: (v) => (v ?? '').trim().length < 2 ? context.t('Indique ton prénom', 'أدخل اسمك') : null,
                       ),
-                    TextFormField(
+                    BlasaField(
                       controller: _email,
+                      label: context.t('E-mail', 'البريد الإلكتروني'),
+                      hint: 'nom@exemple.com',
+                      prefixIcon: Icons.mail_outline_rounded,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
-                      decoration: InputDecoration(labelText: context.t('Adresse e-mail', 'البريد الإلكتروني')),
                       validator: (v) => (v ?? '').contains('@') ? null : context.t('Adresse incomplète', 'عنوان غير مكتمل'),
                     ),
-                    TextFormField(
+                    BlasaField(
                       controller: _password,
+                      label: context.t('Mot de passe', 'كلمة المرور'),
+                      prefixIcon: Icons.lock_outline_rounded,
                       obscureText: true,
                       autofillHints: [_creating ? AutofillHints.newPassword : AutofillHints.password],
-                      decoration: InputDecoration(labelText: context.t('Mot de passe', 'كلمة المرور')),
+                      helper: _creating ? context.t('8 caractères au minimum', '8 أحرف على الأقل') : null,
                       validator: (v) => _creating && (v ?? '').length < 8 ? context.t('8 caractères au minimum', '8 أحرف على الأقل') : null,
                     ),
                     ActionButton(_creating ? context.t('Créer mon compte', 'إنشاء حسابي') : context.t('Se connecter', 'تسجيل الدخول'), onPressed: _submit),
