@@ -15,6 +15,9 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+/// Part de la hauteur que le panneau du bas peut prendre au plus.
+const _sheetShare = 0.55;
+
 class _HomeScreenState extends State<HomeScreen> {
   late final _client = ClientController(widget.session);
 
@@ -63,24 +66,36 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: StatusBanner(context.error(_client.loadError!),
                       tone: BlasaTone.warning, icon: Icons.cloud_off_rounded, actionLabel: context.t('Réessayer', 'إعادة المحاولة'), onAction: _client.loadCities),
                 ),
+              // Comme la maquette : la carte occupe tout l'écran et le panneau est posé dessus ; le cadrage de la
+              // ligne laisse la place du panneau pour que départ, arrivée et ligne restent visibles.
               Expanded(
-                child: TaxiMap(
-                  stale: stale,
-                  lines: _client.lines,
-                  onTap: booking == null ? _client.tapMap : null,
-                  markers: [
-                    if (booking == null)
-                      for (final o in _client.options ?? const <TaxiOption>[])
-                        mapPin(o.position, TaxiPin.taxi, context.t('Taxi de ${o.driverName}', 'سيارة ${o.driverName}')),
-                    if (pickup != null) mapPin(pickup, TaxiPin.me, context.t('Départ', 'الانطلاق')),
-                    if (dropoff != null) mapPin(dropoff, TaxiPin.dropoff, context.t('Arrivée', 'الوصول')),
-                    if (_client.taxi?.at != null) mapPin(_client.taxi!.at!, TaxiPin.taxi, context.t('Ton taxi', 'سيارتك')),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, box) => Stack(children: [
+                    Positioned.fill(
+                      child: TaxiMap(
+                        fitPadding: EdgeInsets.fromLTRB(48, 48, 48, 32 + box.maxHeight * _sheetShare),
+                        stale: stale,
+                        lines: _client.lines,
+                        onTap: booking == null ? _client.tapMap : null,
+                        markers: [
+                          if (booking == null)
+                            for (final o in _client.options ?? const <TaxiOption>[])
+                              mapPin(o.position, TaxiPin.taxi, context.t('Taxi de ${o.driverName}', 'سيارة ${o.driverName}')),
+                          if (pickup != null) mapPin(pickup, TaxiPin.me, context.t('Départ', 'الانطلاق')),
+                          if (dropoff != null) mapPin(dropoff, TaxiPin.dropoff, context.t('Arrivée', 'الوصول')),
+                          if (_client.taxi?.at != null) mapPin(_client.taxi!.at!, TaxiPin.taxi, context.t('Ton taxi', 'سيارتك')),
+                        ],
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: box.maxHeight * _sheetShare),
+                        child: booking != null ? BookingPanel(client: _client) : TripPanel(client: _client),
+                      ),
+                    ),
+                  ]),
                 ),
-              ),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.55),
-                child: booking != null ? BookingPanel(client: _client) : TripPanel(client: _client),
               ),
             ]),
           );
@@ -110,9 +125,15 @@ class TripPanel extends StatelessWidget {
         ? context.t('Touche la carte à ton point de départ', 'المس الخريطة عند نقطة انطلاقك')
         : client.dropoff == null
             ? context.t('Touche la carte à ta destination', 'المس الخريطة عند وجهتك')
-            : context.t('Combien de passagers ?', 'كم عدد الركاب؟');
+            : options == null
+                ? context.t('Combien de passagers ?', 'كم عدد الركاب؟')
+                : options.isEmpty
+                    ? context.t('Ton trajet', 'رحلتك')
+                    : context.t('Choisis ton taxi', 'اختر سيارتك');
+    // Flexible : au-delà de la hauteur permise, le panneau défile au lieu de couper ses dernières lignes.
     return BlasaSheet(
-      child: ListView(shrinkWrap: true, children: [
+      child: Flexible(
+          child: ListView(shrinkWrap: true, children: [
         Text(prompt, style: text.titleLarge),
         const SizedBox(height: 12),
         if (client.pickup == null)
@@ -125,7 +146,7 @@ class TripPanel extends StatelessWidget {
                   SnackBar(content: Text(context.t('Position indisponible. Touche la carte à ton point de départ.', 'الموقع غير متاح. المس الخريطة عند نقطة انطلاقك.'))));
             }
           }),
-        if (client.canSearch) ...[
+        if (client.canSearch && options == null) ...[
           Center(
             child: SeatStepper(
               value: client.partySize,
@@ -137,10 +158,25 @@ class TripPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          ActionButton(options == null ? context.t('Chercher un taxi', 'البحث عن سيارة') : context.t('Actualiser', 'تحديث'), onPressed: client.search),
+          ActionButton(context.t('Chercher un taxi', 'البحث عن سيارة'), onPressed: client.search),
         ],
-        if (client.pickup != null)
-          BlasaButton(context.t('Recommencer le trajet', 'إعادة المسار'), kind: BlasaButtonKind.ghost, onPressed: client.clearTrip),
+        // Une fois la recherche faite, les réponses passent avant tout : le choix des places se réduit à une ligne.
+        if (client.canSearch && options != null)
+          Row(spacing: 4, children: [
+            BlasaIconButton(
+              icon: Icons.remove,
+              tooltip: context.t('Un passager de moins', 'راكب أقل'),
+              onPressed: client.partySize > 1 ? () => client.setPartySize(client.partySize - 1) : null,
+            ),
+            Text(context.passengers(client.partySize), style: text.titleMedium),
+            BlasaIconButton(
+              icon: Icons.add,
+              tooltip: context.t('Un passager de plus', 'راكب أكثر'),
+              onPressed: client.partySize < 6 ? () => client.setPartySize(client.partySize + 1) : null,
+            ),
+            const Spacer(),
+            BlasaIconButton(icon: Icons.refresh_rounded, tooltip: context.t('Actualiser', 'تحديث'), filled: true, onPressed: client.search),
+          ]),
         if (options != null && options.isEmpty)
           EmptyState(
             icon: Icons.local_taxi_outlined,
@@ -152,7 +188,9 @@ class TripPanel extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: OptionTile(option: o, onRequest: () => client.request(o)),
           ),
-      ]),
+        if (client.pickup != null)
+          BlasaButton(context.t('Recommencer le trajet', 'إعادة المسار'), kind: BlasaButtonKind.ghost, onPressed: client.clearTrip),
+      ])),
     );
   }
 }

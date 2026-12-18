@@ -43,8 +43,10 @@ class BookingPanel extends StatelessWidget {
           _ => (context.t('Demande refusée', 'رُفض الطلب'), context.t('${b.driverName} ne peut pas te prendre. Tu peux choisir un autre taxi.', '${b.driverName} لا يستطيع نقلك. يمكنك اختيار سيارة أخرى.')),
         };
         final cash = const {'accepted', 'approaching', 'on_board'}.contains(b.state);
+        // Flexible : au-delà de la hauteur permise, le panneau défile au lieu de couper ses dernières lignes.
         return BlasaSheet(
-          child: ListView(shrinkWrap: true, children: [
+          child: Flexible(
+              child: ListView(shrinkWrap: true, children: [
             Text(title, style: text.headlineSmall),
             const SizedBox(height: 4),
             Text(detail, style: text.bodyLarge),
@@ -68,7 +70,7 @@ class BookingPanel extends StatelessWidget {
                 client.dismissOutcome();
                 if (client.canSearch) await client.search();
               }),
-          ]),
+          ])),
         );
       });
 }
