@@ -23,6 +23,8 @@ class BlasaField extends StatelessWidget {
     this.enabled = true,
     this.onChanged,
     this.prefixIcon,
+    this.validator,
+    this.autofocus = false,
   });
 
   final String label;
@@ -36,6 +38,10 @@ class BlasaField extends StatelessWidget {
   final int? maxLength;
   final ValueChanged<String>? onChanged;
   final IconData? prefixIcon;
+
+  /// Validation dans un `Form` : le message s'affiche sous le champ, en rouge foncé.
+  final FormFieldValidator<String>? validator;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +57,10 @@ class BlasaField extends StatelessWidget {
       spacing: BlasaSpace.s,
       children: [
         Text(label, style: text.labelMedium),
-        TextField(
+        TextFormField(
           controller: controller,
+          validator: validator,
+          autofocus: autofocus,
           enabled: enabled,
           obscureText: obscureText,
           keyboardType: keyboardType,
@@ -77,6 +85,8 @@ class BlasaField extends StatelessWidget {
             focusedBorder: border(c.text, 2),
             errorBorder: border(c.dangerInk, 2),
             focusedErrorBorder: border(c.dangerInk, 2),
+            errorStyle: text.bodyMedium?.copyWith(color: c.dangerInk),
+            errorMaxLines: 2,
             error: error == null
                 ? null
                 : Row(spacing: BlasaSpace.xs, children: [

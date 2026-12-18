@@ -243,3 +243,39 @@ class SegmentChoice extends StatelessWidget {
     );
   }
 }
+
+/// Indicateur d'étapes : « Étape 2 sur 4 ».
+class StepBar extends StatelessWidget {
+  const StepBar({super.key, required this.step, required this.total});
+  final int step, total;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(spacing: 6, children: [
+      for (var i = 1; i <= total; i++)
+        Expanded(
+          child: Container(
+            height: 6,
+            decoration: BoxDecoration(color: i <= step ? c.text : c.border, borderRadius: BorderRadius.circular(3)),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// Texte de rappel en bas d'un formulaire.
+class Note extends StatelessWidget {
+  const Note(this.text, {super.key, this.icon = Icons.info_outline_rounded});
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+      Icon(icon, size: 18, color: c.muted),
+      Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: c.muted))),
+    ]);
+  }
+}
