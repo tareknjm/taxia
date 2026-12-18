@@ -345,7 +345,7 @@ Marker mapPin(LatLng at, TaxiPin kind, String label) {
 }
 
 class TaxiMap extends StatelessWidget {
-  const TaxiMap({super.key, required this.lines, required this.markers, this.onTap, this.controller, this.stale = false});
+  const TaxiMap({super.key, required this.lines, required this.markers, this.onTap, this.controller, this.stale = false, this.fitPadding = const EdgeInsets.all(48)});
 
   final List<TaxiLine> lines;
   final List<Marker> markers;
@@ -354,6 +354,9 @@ class TaxiMap extends StatelessWidget {
 
   /// Position du taxi trop ancienne : toute la carte passe en gris à 55 %.
   final bool stale;
+
+  /// Marges du cadrage sur les lignes : plus grande en bas quand un panneau recouvre la carte.
+  final EdgeInsets fitPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -370,7 +373,7 @@ class TaxiMap extends StatelessWidget {
         initialZoom: 12.5,
         initialCameraFit: points.length < 2
             ? null
-            : CameraFit.bounds(bounds: LatLngBounds.fromPoints(points), padding: const EdgeInsets.all(48)),
+            : CameraFit.bounds(bounds: LatLngBounds.fromPoints(points), padding: fitPadding),
         onTap: onTap == null ? null : (_, at) => onTap!(at),
       ),
       children: [
@@ -379,6 +382,11 @@ class TaxiMap extends StatelessWidget {
           userAgentPackageName: 'ma.taxia.app',
           // Style Blasa : les tuiles OpenStreetMap sont ramenées aux couleurs de la charte (sable, encre, nuit).
           tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: blasaTileFilter(dark: dark), child: tile),
+          // La carte est recréée quand les lignes arrivent (clé ci-dessus). Sans cela, l'ancienne carte annulait ses
+          // requêtes de tuiles, que la nouvelle récupérait annulées dans le cache d'images : la carte restait vide.
+          tileProvider: NetworkTileProvider(abortObsoleteRequests: false),
+          // Une tuile en erreur (réseau coupé) est redemandée quand elle revient à l'écran.
+          evictErrorTileStrategy: EvictErrorTileStrategy.notVisibleRespectMargin,
         ),
         PolylineLayer(polylines: [
           for (final l in lines) Polyline(points: l.path, color: c.text, strokeWidth: 9, strokeCap: StrokeCap.round, strokeJoin: StrokeJoin.round),

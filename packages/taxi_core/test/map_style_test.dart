@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taxi_core/taxi_core.dart';
 
@@ -29,5 +30,13 @@ void main() {
       ]),
     ));
     await expectLater(find.byType(Column).first, matchesGoldenFile('goldens/tuiles_blasa.png'));
+  });
+
+  testWidgets('carte : les requêtes de tuiles ne sont pas annulées et les tuiles en erreur sont redemandées', (tester) async {
+    // La carte est recréée quand les lignes arrivent : des requêtes annulées laissaient des tuiles vides pour de bon.
+    await tester.pumpWidget(MaterialApp(theme: taxiTheme(), home: const TaxiMap(lines: [], markers: [])));
+    final layer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect((layer.tileProvider as NetworkTileProvider).abortObsoleteRequests, isFalse);
+    expect(layer.evictErrorTileStrategy, EvictErrorTileStrategy.notVisibleRespectMargin);
   });
 }
