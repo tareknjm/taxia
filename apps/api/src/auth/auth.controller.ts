@@ -1,11 +1,11 @@
-import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Put, Req } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { config } from '../config';
 import { Throttle } from '../common/throttle';
 import { ZodPipe } from '../common/zod.pipe';
 import { AllowSuspended, AuthUser, CurrentUser, Public } from './auth.guard';
-import { AuthService, loginSchema, registerSchema } from './auth.service';
+import { AuthService, localeSchema, loginSchema, registerSchema } from './auth.service';
 
 @Controller('auth')
 export class AuthController {
@@ -45,6 +45,14 @@ export class AuthController {
       }
       throw e;
     }
+  }
+
+  /** Langue du compte : les notifications push sont écrites dans cette langue. */
+  @AllowSuspended()
+  @Put('me/locale')
+  async setLocale(@CurrentUser() user: AuthUser, @Body(new ZodPipe(localeSchema)) body: z.infer<typeof localeSchema>) {
+    await this.auth.setLocale(user.id, body.locale);
+    return { locale: body.locale };
   }
 
   @AllowSuspended()

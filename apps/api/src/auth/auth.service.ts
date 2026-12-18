@@ -18,6 +18,7 @@ export const registerSchema = z.object({
   displayName: z.string().trim().min(2).max(80),
   role: z.enum(['client', 'driver']),
 });
+export const localeSchema = z.object({ locale: z.enum(['fr', 'ar']) });
 export const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
 
 @Injectable()
@@ -56,6 +57,10 @@ export class AuthService {
     const { hash: _hash, ...user } = rows[0];
     // Un compte suspendu se connecte : l'application lui montre sa situation et sa course en cours.
     return this.session(user);
+  }
+
+  async setLocale(userId: string, locale: 'fr' | 'ar') {
+    await this.db.query('UPDATE users SET locale = $2 WHERE id = $1', [userId, locale]);
   }
 
   private async session(user: AuthUser) {
