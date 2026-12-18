@@ -43,8 +43,9 @@ export function serveWebApp(fastify: FastifyInstance, dir = process.env.WEB_DIR 
     if (!isFile) return done();
     reply
       .header('content-type', TYPES[extname(file)] ?? 'application/octet-stream')
-      // La page d'entrée change à chaque build : jamais en cache. Le reste peut l'être un peu.
-      .header('cache-control', file.endsWith('index.html') || file.endsWith('flutter_bootstrap.js') ? 'no-cache' : 'public, max-age=300')
+      // Les fichiers du build Flutter gardent le même nom d'un build à l'autre : toujours revalider,
+      // sinon une application recompilée resterait cachée derrière l'ancienne.
+      .header('cache-control', 'no-cache')
       .send(createReadStream(file));
   });
   return true;

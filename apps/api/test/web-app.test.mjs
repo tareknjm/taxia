@@ -30,6 +30,7 @@ test('l’application est servie à la racine, l’API reste joignable, rien ne 
 
   const js = await app.inject({ method: 'GET', url: '/main.dart.js?v=2' });
   assert.match(js.headers['content-type'], /javascript/);
+  assert.equal(js.headers['cache-control'], 'no-cache', 'une application recompilée est servie tout de suite');
   assert.equal((await app.inject({ method: 'GET', url: '/assets/logo.png' })).headers['content-type'], 'image/png');
 
   assert.deepEqual((await app.inject({ method: 'GET', url: '/health' })).json(), { status: 'ok' });
