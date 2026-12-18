@@ -25,7 +25,7 @@ L'API **refuse de démarrer** en production si `JWT_SECRET` est court ou de dém
 - Connexion : après 5 échecs sur un compte depuis une adresse, blocage 15 min (réponse 429 avec le délai) ; 30 échecs par adresse ; 20 inscriptions par adresse et par heure. Réglable : `LOGIN_MAX_FAILURES`, `LOGIN_MAX_FAILURES_PER_IP`, `LOGIN_WINDOW_S`, `REGISTER_LIMIT_PER_HOUR`.
 - Les compteurs sont en mémoire : valables pour une instance. Avec plusieurs instances, les partager (Redis).
 - Mots de passe hachés, sans révéler si l'adresse existe (temps de réponse identique).
-- En-têtes : `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, géolocalisation limitée à l'origine. Pas de CSP stricte (Flutter web charge du WebAssembly).
+- En-têtes : `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` (l'origine seule, exigée par les tuiles OpenStreetMap), géolocalisation limitée à l'origine. Pas de CSP stricte (Flutter web charge du WebAssembly).
 - Rôles `admin` et `support` : jamais créés par l'inscription publique.
 - Suspension : appliquée à chaque requête, sans attendre l'expiration de la session.
 

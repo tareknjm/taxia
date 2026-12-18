@@ -9,7 +9,9 @@ export function securityHeaders(fastify: FastifyInstance) {
     reply
       .header('x-content-type-options', 'nosniff')
       .header('x-frame-options', 'DENY')
-      .header('referrer-policy', 'no-referrer')
+      // Seule l'origine part vers les autres sites, jamais le chemin de la page. Pas « no-referrer » :
+      // les serveurs de tuiles OpenStreetMap exigent l'origine et renvoient sinon une tuile « Access blocked ».
+      .header('referrer-policy', 'strict-origin-when-cross-origin')
       .header('permissions-policy', 'camera=(), microphone=(), geolocation=(self)')
       .header('cross-origin-opener-policy', 'same-origin');
     done();

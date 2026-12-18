@@ -131,7 +131,7 @@ test('en-têtes de sécurité sur toutes les réponses', async () => {
   const res = await app.inject({ method: 'GET', url: '/x' });
   assert.equal(res.headers['x-content-type-options'], 'nosniff');
   assert.equal(res.headers['x-frame-options'], 'DENY');
-  assert.equal(res.headers['referrer-policy'], 'no-referrer');
+  assert.equal(res.headers['referrer-policy'], 'strict-origin-when-cross-origin');
   assert.match(res.headers['permissions-policy'], /geolocation=\(self\)/);
   await app.close();
 });
