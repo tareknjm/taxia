@@ -76,7 +76,7 @@ List<double> tintMatrix({required Color dark, required Color light, bool invert 
 /// Filtre des tuiles de la carte aux couleurs de la charte.
 ColorFilter blasaTileFilter({required bool dark}) => ColorFilter.matrix(dark
     // Sombre : fond nuit, traits et libellés en gris-violet clair.
-    ? tintMatrix(dark: BlasaPalette.nuit, light: const Color(0xFF8B8FB5), invert: true, mix: 0.85)
+    ? tintMatrix(dark: BlasaPalette.nuit, light: const Color(0xFF8B8FB5), invert: true, mix: 0.95)
     // Clair : fond sable, traits encre.
     : tintMatrix(dark: BlasaPalette.encre, light: BlasaPalette.sable, mix: 0.7));
 
