@@ -29,11 +29,11 @@ class _ReviewDialogState extends State<_ReviewDialog> {
         title: Text(context.t('Ton avis', 'رأيك')),
         content: Column(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
           RatingStars(value: _rating, onChanged: (n) => setState(() => _rating = n), starLabel: (n) => context.t('$n sur 5', '$n من 5')),
-          TextField(
+          BlasaField(
               controller: _comment,
+              label: context.t('Un commentaire ? (facultatif)', 'تعليق؟ (اختياري)'),
               maxLength: 500,
-              maxLines: 3,
-              decoration: InputDecoration(labelText: context.t('Un commentaire ? (facultatif)', 'تعليق؟ (اختياري)'))),
+              maxLines: 3),
         ]),
         actionsOverflowDirection: VerticalDirection.down,
         actions: [
@@ -74,12 +74,13 @@ class _ReportDialogState extends State<_ReportDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: Text(context.t('Signaler un problème', 'الإبلاغ عن مشكلة')),
-        content: TextField(
+        content: BlasaField(
           controller: _reason,
+          label: context.t('Que s’est-il passé ?', 'ماذا حدث؟'),
+          helper: context.t('5 caractères au minimum.', '5 أحرف على الأقل.'),
           autofocus: true,
           maxLength: 1000,
           maxLines: 4,
-          decoration: InputDecoration(labelText: context.t('Que s’est-il passé ?', 'ماذا حدث؟')),
           onChanged: (_) => setState(() {}),
         ),
         actionsOverflowDirection: VerticalDirection.down,
