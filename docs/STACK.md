@@ -35,8 +35,7 @@ grand-taxi/
 ├─ apps/
 │  ├─ api/             NestJS
 │  ├─ backoffice/      Next.js
-│  ├─ client_app/      Flutter
-│  ├─ driver_app/      Flutter
+│  ├─ blasa_app/       Flutter, application unique (passager + chauffeur), servie par l'API sur le web
 │  ├─ simulator/       TS CLI
 │  └─ forecast/        FastAPI
 ├─ packages/taxi_core/ Dart partagé (modèles, client REST/WS)

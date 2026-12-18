@@ -1,15 +1,23 @@
 # Grand Taxi intra-ville
 
 Plateforme de réservation et de gestion des places partagées en grand taxi (PFA EMSI Rabat, 5IIR DDSI, 2026–2027).
-Applications client et chauffeur (Flutter), API (NestJS), base PostgreSQL + PostGIS, back-office, simulateur et prévision.
+Une seule application Blasa (passager et chauffeur, Flutter), API (NestJS), base PostgreSQL + PostGIS, back-office, simulateur et prévision.
 
 - Stack : [docs/STACK.md](docs/STACK.md)
 - Contrat temps réel : [docs/TEMPS_REEL.md](docs/TEMPS_REEL.md)
 - Planning (14 semaines) : [docs/PLANNING.md](docs/PLANNING.md)
 
-## Démarrage rapide
+## Lancer Blasa en une commande
 
-Prérequis : Docker Desktop lancé, Node 22+.
+Prérequis : Docker Desktop lancé (base `docker compose -f infra/docker-compose.yml up -d`), Node 22+, Flutter.
+
+```powershell
+.\scripts\blasa.ps1
+```
+
+Une seule adresse : **http://localhost:3100**. L'API sert l'application elle-même ; depuis un téléphone sur le même Wi-Fi, l'adresse du PC s'affiche au lancement. Le compte choisit l'espace : un passager réserve, un chauffeur conduit (choix « Je voyage » / « Je conduis » à l'inscription). Comptes de démo : `cliente@demo.test` / `demo-cliente`, `chauffeur@demo.test` / `demo-chauffeur`. Après une modification de l'application : `.\scripts\blasa.ps1 -Build`.
+
+## Démarrage pour le développement
 
 ```powershell
 docker compose -f infra/docker-compose.yml up -d
@@ -33,33 +41,21 @@ L'API écoute sur `http://localhost:3100`, `GET /health` vérifie la base.
 
 Voir BF1 à BF5 en action, chaque réponse à côté de l'exigence du cahier des charges : `npm run demo` (dans `apps/api`). BF6 (statistiques, simulateur à graine, prévision, créneaux conseillés) : [docs/BF6.md](docs/BF6.md).
 
-## Applications mobiles
-
-L'API doit tourner. Dans deux terminaux, sans téléphone :
+## Application Blasa (développement)
 
 ```powershell
-cd apps/driver_app
-flutter run -d chrome
+cd apps/blasa_app
+flutter run -d chrome --dart-define=API_URL=http://localhost:3100
 ```
 
-```powershell
-cd apps/client_app
-flutter run -d chrome
-```
-
-Les comptes de test sont dans `ACCOUNTS`, en haut de `apps/api/scripts/seed.mjs`.
-
-En mode debug, l'application chauffeur simule la conduite le long de la ligne. Pour utiliser le vrai GPS : `--dart-define=SIMULATE_DRIVING=false`.
-
-Sur un téléphone Android relié au même réseau : `--dart-define=API_URL=http://<adresse du PC>:3100`.
+Les comptes de test sont dans `ACCOUNTS`, en haut de `apps/api/scripts/seed.mjs`. En debug, l'espace chauffeur simule la conduite le long de la ligne ; vrai GPS : `--dart-define=SIMULATE_DRIVING=false`. Sur un téléphone Android : `--dart-define=API_URL=http://<adresse du PC>:3100` (émulateur : `10.0.2.2`).
 
 ## Structure
 
 ```
 apps/api/            API NestJS
-apps/client_app/     application client (Flutter)
-apps/driver_app/     application chauffeur (Flutter)
-packages/taxi_core/  code commun aux deux applications
+apps/blasa_app/      application unique : lib/client (passager), lib/driver (chauffeur)
+packages/taxi_core/  modèles, client d'API, session, écrans communs
 packages/taxi_ui/    design system (thème, composants)
 apps/design_gallery/ catalogue visuel du design system
 apps/prototype/      maquettes cliquables (69 écrans, FR et AR)
