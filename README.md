@@ -48,13 +48,13 @@ cd apps/blasa_app
 flutter run -d chrome --dart-define=API_URL=http://localhost:3100
 ```
 
-Les comptes de test sont dans `ACCOUNTS`, en haut de `apps/api/scripts/seed.mjs`. En debug, l'espace chauffeur simule la conduite le long de la ligne ; vrai GPS : `--dart-define=SIMULATE_DRIVING=false`. Sur un téléphone Android : `--dart-define=API_URL=http://<adresse du PC>:3100` (émulateur : `10.0.2.2`).
+Les comptes de test sont dans `ACCOUNTS`, en haut de `apps/api/scripts/seed.mjs`. Un compte admin ou support ouvre le back-office, en pleine largeur : [docs/BACKOFFICE.md](docs/BACKOFFICE.md). En debug, l'espace chauffeur simule la conduite le long de la ligne ; vrai GPS : `--dart-define=SIMULATE_DRIVING=false`. Sur un téléphone Android : `--dart-define=API_URL=http://<adresse du PC>:3100` (émulateur : `10.0.2.2`).
 
 ## Structure
 
 ```
 apps/api/            API NestJS
-apps/blasa_app/      application unique : lib/client (passager), lib/driver (chauffeur)
+apps/blasa_app/      application unique : lib/client (passager), lib/driver (chauffeur), lib/backoffice (admin, support)
 packages/taxi_core/  modèles, client d'API, session, écrans communs
 packages/taxi_ui/    design system (thème, composants)
 apps/design_gallery/ catalogue visuel du design system

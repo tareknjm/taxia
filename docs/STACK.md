@@ -5,9 +5,9 @@ Choix arrêtés le 16 décembre 2026. Chaque choix est justifié par une exigenc
 ## Vue d'ensemble
 
 ```
- Flutter client ─┐                       ┌─ PostgreSQL 16 + PostGIS 3  (données, géo, verrous)
- Flutter chauffeur ─┼─ HTTPS + WebSocket ─► API NestJS ─┤
- Back-office Next ─┘                       └─ Service prévision (Python/FastAPI)  [BF6, optionnel]
+ App Blasa (Flutter) ─┐                       ┌─ PostgreSQL 16 + PostGIS 3  (données, géo, verrous)
+  passager, chauffeur ─┼─ HTTPS + WebSocket ─► API NestJS ─┤
+  back-office (web)   ─┘                       └─ Service prévision (Python/FastAPI)  [BF6, optionnel]
  Simulateur (TS, graine) ──► API (mêmes endpoints que les apps)
 ```
 
@@ -21,11 +21,11 @@ Choix arrêtés le 16 décembre 2026. Chaque choix est justifié par une exigenc
 | Expiration des demandes (30 s) | **Balayage SQL chaque seconde** dans l'API (`FOR UPDATE SKIP LOCKED`) | L'échéance vit en base : lecture et acceptation la vérifient elles-mêmes, donc un balayage en retard est sans danger (BF3-US04).  |
 | Notifications | **Firebase Cloud Messaging** (stub local en dev) | T11 : la décision persiste même si le push tombe ; table `notifications` avec tentatives. |
 | Itinéraire / ETA | **OSRM** (extrait Maroc, Docker) avec repli sur la distance le long de la ligne | ETA et détour des trajets croisés (BF2-US04, plafond 120 s). |
-| Back-office | **Next.js (App Router) + Tailwind + MapLibre GL** | Tracer/éditer les lignes et arrêts (BF1-US04), dossiers, modération, statistiques. |
+| Back-office | **Dans l'app Blasa (Flutter web), pleine largeur pour les comptes admin et support** + flutter_map | Tracer les lignes et arrêts (BF1-US04), dossiers, modération, statistiques, prévision. Décidé le 22 décembre 2026 à la place de Next.js : une seule application, un seul design system, un seul client d'API déjà testé. Voir [BACKOFFICE.md](BACKOFFICE.md). |
 | Prévision (BF6) | **Python 3.13 + FastAPI + statsmodels / LightGBM** | Module complémentaire isolé : s'il tombe, la réservation continue (BF6-RG03). |
 | Simulateur | **TypeScript (CLI) + PRNG à graine (mulberry32)** | Même graine = mêmes entrées (BF6-US02) ; chaque échec de CI porte sa graine. |
-| Qualité | **Jest + Testcontainers** (API), **flutter_test**, **k6** (charge 50 × 20), **Playwright** (back-office) | T01–T12 du CDC deviennent des tests automatisés. |
-| Infra | **Docker Compose** (postgis, api, forecast, osrm, back-office) + **GitHub Actions** | Exigence de reproductibilité du CDC. |
+| Qualité | **Jest + Testcontainers** (API), **flutter_test** (back-office compris), **k6** (charge 50 × 20) | T01–T12 du CDC deviennent des tests automatisés. |
+| Infra | **Docker Compose** (postgis, api qui sert aussi l'app web, forecast, osrm) + **GitHub Actions** | Exigence de reproductibilité du CDC. |
 | Observabilité | Pino (logs JSON), `/health`, `/metrics` Prometheus, latence de remise des positions mesurée | Preuves de la recette (« 95 % < 3 s »). |
 
 ## Monorepo
@@ -34,8 +34,7 @@ Choix arrêtés le 16 décembre 2026. Chaque choix est justifié par une exigenc
 grand-taxi/
 ├─ apps/
 │  ├─ api/             NestJS
-│  ├─ backoffice/      Next.js
-│  ├─ blasa_app/       Flutter, application unique (passager + chauffeur), servie par l'API sur le web
+│  ├─ blasa_app/       Flutter, application unique (passager, chauffeur, back-office), servie par l'API sur le web
 │  ├─ simulator/       TS CLI
 │  └─ forecast/        FastAPI
 ├─ packages/taxi_core/ Dart partagé (modèles, client REST/WS)

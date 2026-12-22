@@ -75,7 +75,7 @@ Vérifié à l'écran dans le navigateur : accueil, taxis proposés, attente, po
 - **Relecture de l'arabe** par un locuteur natif : mes traductions sont en arabe standard simple, pas en darija ; à valider pour le ton.
 - **Illustrations** des écrans vides et de la présentation : ici des icônes.
 - **Animations** : transitions entre écrans, glissement du taxi sur la carte. À préciser quand le style sera validé.
-- **Écrans non couverts** : paiement par carte (hors périmètre), chat avec le chauffeur, courses programmées, tableau de bord administrateur (back-office : application web séparée).
+- **Écrans non couverts** : paiement par carte (hors périmètre), chat avec le chauffeur, courses programmées, tableau de bord administrateur (back-office : dessiné ensuite avec le même design system, en pleine largeur, voir [BACKOFFICE.md](BACKOFFICE.md)).
 
 ## Mise à jour : charte du canevas actuel
 
