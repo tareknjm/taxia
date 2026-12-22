@@ -2,6 +2,7 @@
 library;
 
 export 'src/api.dart';
+export 'src/backoffice.dart';
 export 'src/gate.dart';
 export 'src/l10n.dart';
 export 'src/messages.dart';

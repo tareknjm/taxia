@@ -19,9 +19,14 @@ const _forcedLang = String.fromEnvironment('BLASA_LANG');
 
 /// Application Blasa : français et arabe, clair et sombre selon le téléphone.
 class TaxiApp extends StatelessWidget {
-  const TaxiApp({super.key, required this.title, required this.home, this.locale});
+  const TaxiApp({super.key, required this.title, required this.home, this.locale, this.fullWidth, this.fullWidthListenable});
   final String title;
   final Widget home;
+
+  /// Vrai quand l'écran est conçu pour un ordinateur (back-office) : pas de cadre téléphone.
+  /// Relu à chaque notification de [fullWidthListenable] (la session, quand le compte change).
+  final bool Function()? fullWidth;
+  final Listenable? fullWidthListenable;
 
   /// Force une langue (tests, démonstration) ; sinon celle du téléphone.
   /// En démonstration : `flutter build web --dart-define=BLASA_LANG=ar`.
@@ -37,15 +42,15 @@ class TaxiApp extends StatelessWidget {
         theme: taxiTheme(),
         darkTheme: taxiTheme(brightness: Brightness.dark),
         // Les polices dépendent de la langue : le thème est refait une fois la langue connue.
-        builder: (context, child) => PhoneFrame(
-          child: Theme(
-            data: taxiTheme(
-              brightness: Theme.of(context).brightness,
-              locale: Localizations.localeOf(context),
-            ),
+        builder: (context, child) {
+          final themed = Theme(
+            data: taxiTheme(brightness: Theme.of(context).brightness, locale: Localizations.localeOf(context)),
             child: child!,
-          ),
-        ),
+          );
+          Widget framed(BuildContext _) => fullWidth?.call() ?? false ? themed : PhoneFrame(child: themed);
+          final listenable = fullWidthListenable;
+          return listenable == null ? framed(context) : ListenableBuilder(listenable: listenable, builder: (context, _) => framed(context));
+        },
         home: home,
       );
 }

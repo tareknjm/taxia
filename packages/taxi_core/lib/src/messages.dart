@@ -25,6 +25,20 @@ const _errors = {
   'active_bookings': ('Dépose tous les groupes et réponds aux demandes avant de clôturer.', 'أنزل كل المجموعات وأجب عن الطلبات قبل الإنهاء.'),
   'already_reviewed': ('Tu as déjà noté ce trajet.', 'لقد قيّمت هذه الرحلة من قبل.'),
   'report_already_open': ('Un signalement est déjà en cours pour ce trajet.', 'هناك بلاغ جارٍ لهذه الرحلة.'),
+  // Back-office
+  'dossier_not_submitted': ('Ce dossier n’est plus en attente : il a déjà été traité.', 'هذا الملف لم يعد في الانتظار: تمت معالجته.'),
+  'report_closed': ('Ce signalement est déjà clos.', 'هذا البلاغ مغلق بالفعل.'),
+  'report_not_assigned_to_you': ('Prends d’abord ce signalement en charge.', 'تكفّل بهذا البلاغ أولًا.'),
+  'account_not_active': ('Ce compte est déjà suspendu.', 'هذا الحساب معلّق بالفعل.'),
+  'account_not_suspended': ('Ce compte n’est pas suspendu.', 'هذا الحساب غير معلّق.'),
+  'line_not_found': ('Ligne introuvable.', 'الخط غير موجود.'),
+  'concurrent_publication': ('Une autre version vient d’être publiée. Recharge la liste.', 'نُشرت نسخة أخرى للتو. أعد تحميل القائمة.'),
+  'concurrent_version': ('Une autre version vient d’être créée. Recharge la liste.', 'أُنشئت نسخة أخرى للتو. أعد تحميل القائمة.'),
+  'empty_line': ('Le tracé est trop court.', 'المسار قصير جدًا.'),
+  'stop_off_line': ('Un arrêt est trop loin du tracé (plus de 200 m).', 'محطة بعيدة جدًا عن المسار (أكثر من 200 م).'),
+  'stop_out_of_order': ('Les arrêts doivent suivre le sens du tracé.', 'يجب أن تتبع المحطات اتجاه المسار.'),
+  'same_direction': ('Le sens inverse doit avoir un autre nom de sens.', 'يجب أن يحمل الاتجاه المعاكس اسمًا آخر.'),
+  'city_exists': ('Cette ville existe déjà.', 'هذه المدينة موجودة بالفعل.'),
 };
 
 const dossierDocumentsAr = {

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:uuid/uuid.dart';
 
+import 'backoffice.dart';
 import 'models.dart';
 
 /// Adresse de l'API : celle de la page sur le web ; `--dart-define=API_URL=http://192.168.1.10:3100` pour un vrai téléphone.
@@ -125,7 +126,41 @@ class TaxiApi {
       Report.fromJson(await _send('POST', '/bookings/$bookingId/reports', {'reason': reason}));
   Future<List<Report>> reports() async => _list(await _send('GET', '/reports/mine'), Report.fromJson);
 
-  // ── Transport ──
+  // ── Back-office : administration ──
+  Future<List<AdminDossier>> adminDossiers(String state) async =>
+      _list(await _send('GET', '/dossiers?state=$state'), AdminDossier.fromJson);
+  Future<void> decideDossier(String id, {required bool approve, String? reason}) =>
+      _send('POST', '/dossiers/$id/decision', approve ? {'decision': 'approved'} : {'decision': 'rejected', 'reason': reason});
+  Future<List<AdminLine>> adminLines(int cityId) async => _list(await _send('GET', '/cities/$cityId/lines'), AdminLine.fromJson);
+  Future<AdminLine> createLine(Map<String, dynamic> body) async => AdminLine.fromJson(await _send('POST', '/lines', body));
+  Future<AdminLine> reverseLine(String id, String direction, String? directionAr) async => AdminLine.fromJson(await _send(
+      'POST', '/lines/$id/reverse', {'direction': direction, if (directionAr != null && directionAr.isNotEmpty) 'directionAr': directionAr}));
+  Future<void> publishLine(String id) => _send('POST', '/lines/$id/publish', {});
+  Future<DemandStats> demandStats({required DateTime from, required DateTime to, String source = 'real', String? lineId}) async =>
+      DemandStats.fromJson(await _send('GET', '/stats/demand?${_query(from, to, source, lineId)}'));
+  Future<ForecastTable> forecastTable({required DateTime from, required DateTime to, String source = 'real', String? lineId}) async =>
+      ForecastTable.fromJson(await _send('GET', '/forecasts?${_query(from, to, source, lineId)}'));
+  Future<ForecastRun> computeForecast({String source = 'real', int horizonHours = 24}) async =>
+      ForecastRun.fromJson(await _send('POST', '/forecasts/compute', {'source': source, 'horizonHours': horizonHours}));
+
+  static String _query(DateTime from, DateTime to, String source, String? lineId) => Uri(queryParameters: {
+        'from': from.toUtc().toIso8601String(),
+        'to': to.toUtc().toIso8601String(),
+        'source': source,
+        'lineId': ?lineId,
+      }).query;
+
+  // ── Back-office : support ──
+  Future<List<ReportSummary>> supportReports(String state) async =>
+      _list(await _send('GET', '/reports?state=$state'), ReportSummary.fromJson);
+  Future<ReportDetail> supportReport(String id) async => ReportDetail.fromJson(await _send('GET', '/reports/$id'));
+  Future<void> takeReport(String id) => _send('POST', '/reports/$id/take', {});
+  Future<void> noteReport(String id, String note) => _send('POST', '/reports/$id/notes', {'note': note});
+  Future<void> suspendFromReport(String id, {required String account, required String reason}) =>
+      _send('POST', '/reports/$id/suspend', {'account': account, 'reason': reason});
+  Future<void> closeReport(String id, String decision) => _send('POST', '/reports/$id/close', {'decision': decision});
+  Future<void> reinstateAccount(String userId, String reason) => _send('POST', '/accounts/$userId/reinstate', {'reason': reason});
+
   static Map<String, double> _point(LatLng p) => {'lon': p.longitude, 'lat': p.latitude};
   static List<T> _list<T>(dynamic json, T Function(Map<String, dynamic>) parse) =>
       [for (final e in json as List) parse(e as Map<String, dynamic>)];
