@@ -37,6 +37,8 @@ dependencies:
   taxi_core:
     path: ../../packages/taxi_core
   latlong2: ^0.10.1
+  # Éditeur de lignes du back-office (déjà tiré par taxi_core).
+  flutter_map: ^8.4.0
   geolocator: ^14.2.0
   # Lus dans les tests de l'application unique (déjà tirés par taxi_core).
   flutter_secure_storage: ^11.2.0
