@@ -1,0 +1,79 @@
+# Intégration continue : à chaque push et chaque pull request, l'API est testée sur une vraie base
+# PostgreSQL + PostGIS (les tests T01–T12 du cahier des charges), et chaque projet Flutter est analysé et testé.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (NestJS + PostGIS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        # Mêmes valeurs de développement que infra/docker-compose.yml et apps/api/test/test.env.
+        env:
+          POSTGRES_USER: taxi
+          POSTGRES_PASSWORD: taxi_dev
+          POSTGRES_DB: taxi
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U taxi -d taxi"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      # Compile, crée et migre la base « taxi_test », puis lance tous les tests.
+      - run: npm test
+
+  flutter:
+    name: Flutter (${{ matrix.project }})
+    # Les images de référence (goldens) ont été produites sous Windows : on compare sur le même système.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [packages/taxi_ui, packages/taxi_core, apps/blasa_app, apps/prototype, apps/design_gallery]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: flutter test
+        if: hashFiles(format('{0}/test/**/*_test.dart', matrix.project)) != ''
+        run: flutter test
+      # L'application servie par l'API doit compiler pour le web.
+      - name: flutter build web
+        if: matrix.project == 'apps/blasa_app'
+        run: flutter build web --dart-define=SIMULATE_DRIVING=true

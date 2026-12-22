@@ -1,5 +1,7 @@
 # Grand Taxi intra-ville
 
+[![CI](https://github.com/tareknjm/taxia/actions/workflows/ci.yml/badge.svg)](https://github.com/tareknjm/taxia/actions/workflows/ci.yml)
+
 Plateforme de réservation et de gestion des places partagées en grand taxi (PFA EMSI Rabat, 5IIR DDSI, 2026–2027).
 Une seule application Blasa (passager et chauffeur, Flutter), API (NestJS), base PostgreSQL + PostGIS, back-office, simulateur et prévision.
 
@@ -49,6 +51,10 @@ flutter run -d chrome --dart-define=API_URL=http://localhost:3100
 ```
 
 Les comptes de test sont dans `ACCOUNTS`, en haut de `apps/api/scripts/seed.mjs`. Un compte admin ou support ouvre le back-office, en pleine largeur : [docs/BACKOFFICE.md](docs/BACKOFFICE.md). En debug, l'espace chauffeur simule la conduite le long de la ligne ; vrai GPS : `--dart-define=SIMULATE_DRIVING=false`. Sur un téléphone Android : `--dart-define=API_URL=http://<adresse du PC>:3100` (émulateur : `10.0.2.2`).
+
+## Intégration continue
+
+À chaque push sur `main` et chaque pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)) : tests de l'API sur PostgreSQL + PostGIS, puis analyse et tests de chaque projet Flutter (sous Windows, comme les images de référence), et compilation web de l'app Blasa.
 
 ## Structure
 
