@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:taxi_core/taxi_core.dart';
 
+import 'backoffice/backoffice.dart';
 import 'client/home_screen.dart';
 import 'driver/driver_app.dart';
 
@@ -14,13 +15,16 @@ class BlasaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TaxiApp(
         title: 'Blasa',
+        // Le back-office est dessiné pour un ordinateur : pas de cadre téléphone pour l'admin et le support.
+        fullWidth: () => session.user?.role == 'admin' || session.user?.role == 'support',
+        fullWidthListenable: session,
         home: AppGate(
           session: session,
           title: 'Blasa',
           home: (_) => _LocaleSync(session: session, child: switch (session.user!.role) {
             'driver' => DriverHome(session: session),
             'client' => HomeScreen(session: session),
-            _ => _BackOfficeOnly(session: session),
+            _ => BackOffice(session: session),
           }),
         ),
       );
@@ -51,28 +55,4 @@ class _LocaleSyncState extends State<_LocaleSync> {
 
   @override
   Widget build(BuildContext context) => widget.child;
-}
-
-/// Les comptes d'administration et de support travaillent dans le back-office, pas sur mobile.
-class _BackOfficeOnly extends StatelessWidget {
-  const _BackOfficeOnly({required this.session});
-  final Session session;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(blasaEdge),
-            child: Column(mainAxisSize: MainAxisSize.min, spacing: 20, children: [
-              OutcomeView(
-                icon: Icons.desktop_windows_outlined,
-                tone: BlasaTone.warning,
-                title: context.t('Compte d’administration', 'حساب إدارة'),
-                message: context.t('Ce compte se gère depuis l’espace web d’administration.', 'يُدار هذا الحساب من فضاء الإدارة على الويب.'),
-              ),
-              ActionButton(context.t('Se déconnecter', 'تسجيل الخروج'), onPressed: session.logout),
-            ]),
-          ),
-        ),
-      );
 }
