@@ -81,13 +81,24 @@ class TaxiApi {
   Future<Ride> openRide(String lineId, int capacity) async =>
       Ride.fromJson(await _send('POST', '/rides', {'lineId': lineId, 'capacity': capacity}));
   Future<void> closeRide(String id) => _send('POST', '/rides/$id/close', {});
-  Future<void> sendPosition(String rideId, int seq, LatLng at, DateTime measuredAt) =>
-      _send('POST', '/rides/$rideId/position', {
-        'seq': seq,
-        'lon': at.longitude,
-        'lat': at.latitude,
-        'measuredAt': measuredAt.toUtc().toIso8601String(),
-      });
+
+  /// Demi-tour : clôt la course et ouvre celle du sens inverse, avec autant de places.
+  Future<Ride> turnBack(String rideId) async => Ride.fromJson(await _send('POST', '/rides/$rideId/turn-back', {}));
+
+  /// Nombre total de passagers pris dans la rue, sans l'application.
+  Future<Ride> setWalkIns(String rideId, int count) async =>
+      Ride.fromJson(await _send('PUT', '/rides/$rideId/walk-ins', {'count': count}));
+
+  /// Vrai si l'arrivée du taxi à un point de montée vient d'être constatée : les groupes sont à relire.
+  Future<bool> sendPosition(String rideId, int seq, LatLng at, DateTime measuredAt) async {
+    final json = await _send('POST', '/rides/$rideId/position', {
+      'seq': seq,
+      'lon': at.longitude,
+      'lat': at.latitude,
+      'measuredAt': measuredAt.toUtc().toIso8601String(),
+    });
+    return json is Map && json['bookingsChanged'] == true;
+  }
 
   /// Créneaux conseillés ; toute erreur donne « indisponible », sans jamais bloquer l'écran.
   Future<Hotspots> hotspots() async {
@@ -111,8 +122,9 @@ class TaxiApi {
   Future<Booking> booking(String id) async => Booking.fromJson(await _send('GET', '/bookings/$id'));
   Future<List<Booking>> incoming() async => _list(await _send('GET', '/bookings/incoming'), Booking.fromJson);
 
-  /// `accept`, `refuse`, `approach`, `board`, `drop` ou `cancel`.
-  Future<void> act(String bookingId, String action) => _command('/bookings/$bookingId/$action', {});
+  /// `accept`, `refuse`, `approach`, `board`, `drop`, `no_show`, `cancel`, ou `abandon` avec son [reason].
+  Future<void> act(String bookingId, String action, {String? reason}) =>
+      _command('/bookings/$bookingId/$action', {'reason': ?reason});
 
   Future<(List<Booking>, String?)> history({String? before}) async {
     final json = await _send('GET', before == null ? '/bookings' : '/bookings?before=$before');

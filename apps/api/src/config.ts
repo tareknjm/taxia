@@ -12,6 +12,12 @@ export const config = {
   corridorM: positive('CORRIDOR_M', 200),
   /** Détour additionnel maximal d'un trajet croisé. */
   maxDetourS: positive('MAX_DETOUR_S', 120),
+  /** Montée acceptée jusqu'à cette distance derrière le taxi : client et taxi au même endroit, à la station. */
+  boardingToleranceM: positive('BOARDING_TOLERANCE_M', 50),
+  /** Taxi considéré comme arrivé au point de montée ; il doit s'en éloigner du double pour ne plus l'être. */
+  arrivalM: positive('ARRIVAL_M', 100),
+  /** Attente due au client, taxi sur place, avant de pouvoir le déclarer absent. */
+  noShowWaitS: positive('NO_SHOW_WAIT_S', 120),
   /** Au-delà, la position est périmée et le taxi sort de la recherche. */
   positionTtlS: positive('POSITION_TTL_S', 20),
   /** Temps laissé au chauffeur pour répondre. */

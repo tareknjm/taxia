@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { AllowSuspended, AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
 import { ZodPipe } from '../common/zod.pipe';
 import { RidesModule } from '../rides/rides.module';
-import { BookingsService, commandSchema, driverActionSchema, historySchema, requestSchema } from './bookings.service';
+import { abandonSchema, BookingsService, commandSchema, driverActionSchema, historySchema, requestSchema } from './bookings.service';
 import { ExpiryService } from './expiry.service';
 
 type CommandBody = z.infer<typeof commandSchema>;
@@ -67,6 +67,18 @@ export class BookingsController {
     @Body(new ZodPipe(commandSchema)) body: CommandBody,
   ) {
     return this.bookings.command('cancel', user.id, id, body.commandId);
+  }
+
+  @Roles('driver')
+  @AllowSuspended()
+  @HttpCode(200)
+  @Post(':id/abandon')
+  abandon(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(abandonSchema)) body: z.infer<typeof abandonSchema>,
+  ) {
+    return this.bookings.command('abandon', user.id, id, body.commandId, body.reason);
   }
 
   @Roles('driver')

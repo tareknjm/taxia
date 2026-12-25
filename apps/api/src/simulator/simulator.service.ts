@@ -149,7 +149,7 @@ export class SimulatorService {
     // BF3-RG01 : jamais plus de places engagées que de places offertes, quel que soit le scénario.
     const over = await this.db.query(
       `SELECT count(*)::int AS n FROM rides r
-       WHERE r.id = ANY($1::uuid[]) AND r.committed_seats + r.onboard_seats > r.capacity_offered`,
+       WHERE r.id = ANY($1::uuid[]) AND r.committed_seats + r.onboard_seats + r.walk_in_seats > r.capacity_offered`,
       [rideIds],
     );
     const results = {

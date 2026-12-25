@@ -21,6 +21,7 @@ export class SearchService {
    * - direct : la dépose est dans le corridor ;
    * - croisé : la dépose est hors corridor, le taxi quitte la ligne puis y revient. Le détour est
    *   estimé par l'aller-retour à vol d'oiseau, corrigé du facteur routier (OSRM le remplacera).
+   * Montée devant le taxi, ou à sa hauteur : à la station, client et taxi sont au même point.
    * La position est arrondie (environ 100 m) : la position exacte est réservée au groupe accepté (BF4-RG01).
    */
   async search(q: z.infer<typeof searchSchema>) {
@@ -43,7 +44,7 @@ export class SearchService {
                 $9::float8 / 3.6 AS speed
        ), compatible AS (
          SELECT r.id, r.driver_id, r.last_position, r.last_position_at, r.last_progress,
-                r.capacity_offered - r.committed_seats - r.onboard_seats AS free_seats,
+                r.capacity_offered - r.committed_seats - r.onboard_seats - r.walk_in_seats AS free_seats,
                 l.id AS line_id, l.label, l.direction, l.label_ar, l.direction_ar, u.display_name, v.model, p.speed,
                 ST_Length(l.geom::geography) AS length_m,
                 fn_line_progress(l.geom, p.pickup) AS pickup_progress,
@@ -56,15 +57,16 @@ export class SearchService {
          CROSS JOIN p
          WHERE r.state = 'open' AND r.is_simulated = $13::boolean
            AND ($1::int IS NULL OR l.city_id = $1) AND ($12::uuid IS NULL OR r.id = $12)
-           AND r.capacity_offered - r.committed_seats - r.onboard_seats >= $6
+           AND r.capacity_offered - r.committed_seats - r.onboard_seats - r.walk_in_seats >= $6
            AND r.last_position_at > now() - make_interval(secs => $8::float8)
            AND ST_DWithin(l.geom::geography, p.pickup::geography, $7::float8)
        ), timed AS (
-         SELECT *, (pickup_progress - last_progress) * length_m / speed AS eta_s,
+         SELECT *, greatest(0, pickup_progress - last_progress) * length_m / speed AS eta_s,
                 CASE WHEN dropoff_distance <= $7::float8 THEN 0
                      ELSE 2 * dropoff_distance * $10::float8 / speed END AS detour_s
          FROM compatible
-         WHERE pickup_progress > last_progress AND dropoff_progress > pickup_progress
+         WHERE (pickup_progress - last_progress) * length_m >= -$14::float8
+           AND dropoff_progress > greatest(pickup_progress, last_progress)
        )
        SELECT t.id AS "rideId", t.line_id AS "lineId", t.label, t.direction, t.label_ar AS "labelAr", t.direction_ar AS "directionAr",
               t.pickup_progress AS "pickupProgress", t.dropoff_progress AS "dropoffProgress",
@@ -84,7 +86,7 @@ export class SearchService {
       [
         'cityId' in scope ? scope.cityId : null, q.pickup.lon, q.pickup.lat, q.dropoff.lon, q.dropoff.lat, q.partySize,
         config.corridorM, config.positionTtlS, config.avgSpeedKmh, config.roadFactor, config.maxDetourS,
-        'rideId' in scope ? scope.rideId : null, simulated,
+        'rideId' in scope ? scope.rideId : null, simulated, config.boardingToleranceM,
       ],
     );
     return rows;

@@ -93,6 +93,9 @@ class Ride {
         capacity = j['capacity'],
         committed = j['committedSeats'],
         onboard = j['onboardSeats'],
+        walkIns = j['walkInSeats'] ?? 0,
+        returnDirection = j['returnDirection'],
+        returnDirectionAr = j['returnDirectionAr'],
         free = j['freeSeats'],
         lastSeq = (j['lastSeq'] as num).toInt();
   final String id, lineId, label, direction;
@@ -101,7 +104,12 @@ class Ride {
   /// Le nom arabe s'il a été saisi, sinon le français.
   String directionFor(bool ar) => ar ? (directionAr ?? direction) : direction;
   String labelFor(bool ar) => ar ? (labelAr ?? label) : label;
-  final int capacity, committed, onboard, free, lastSeq;
+  /// Sens inverse publié, où l'on peut repartir au terminus ; `null` s'il n'y en a pas.
+  final String? returnDirection, returnDirectionAr;
+  String? returnDirectionFor(bool ar) => ar ? (returnDirectionAr ?? returnDirection) : returnDirection;
+
+  /// [walkIns] : passagers pris dans la rue, sans l'application.
+  final int capacity, committed, onboard, walkIns, free, lastSeq;
 }
 
 class TaxiOption {
@@ -148,6 +156,7 @@ class Booking {
         pickup = _point(j['pickup']),
         dropoff = _point(j['dropoff']),
         _secondsLeft = j['secondsLeft'],
+        _waitLeft = j['waitLeft'],
         _receivedAt = receivedAt ?? DateTime.now();
 
   final String id, reference, state, direction, driverName, clientName;
@@ -160,10 +169,20 @@ class Booking {
   final bool reviewed;
   final DateTime createdAt, _receivedAt;
   final LatLng pickup, dropoff;
-  final int? _secondsLeft;
+  final int? _secondsLeft, _waitLeft;
 
   bool get pending => state == 'pending';
   bool get active => const {'pending', 'accepted', 'approaching', 'on_board'}.contains(state);
+
+  /// Le chauffeur a renoncé à ce groupe après l'avoir accepté.
+  bool get cancelledByDriver => state == 'cancelled' && refusalReason != null;
+
+  /// Taxi sur place : secondes d'attente encore dues au client. `null` tant qu'il n'est pas arrivé.
+  int? waitLeft([DateTime? now]) {
+    if (_waitLeft == null) return null;
+    final left = _waitLeft - (now ?? DateTime.now()).difference(_receivedAt).inSeconds;
+    return left < 0 ? 0 : left;
+  }
 
   /// Calculé depuis la réception : une horloge de téléphone déréglée ne fausse pas le décompte.
   int secondsLeft([DateTime? now]) {

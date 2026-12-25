@@ -16,8 +16,9 @@ abstract class PositionSource {
 /// Trajet simulé le long de la ligne, pour tester sans rouler. Absent des versions publiées.
 const simulateDriving = bool.fromEnvironment('SIMULATE_DRIVING', defaultValue: kDebugMode);
 
-PositionSource defaultPositionSource(TaxiLine? line) =>
-    simulateDriving && line != null ? SimulatedDrive(line.path) : GpsSource();
+/// [waiting] : points de montée où la conduite simulée s'arrête, comme un vrai chauffeur.
+PositionSource defaultPositionSource(TaxiLine? line, {Iterable<LatLng> Function()? waiting}) =>
+    simulateDriving && line != null ? SimulatedDrive(line.path, waiting: waiting) : GpsSource();
 
 class GpsSource implements PositionSource {
   StreamSubscription<Position>? _subscription;
@@ -57,12 +58,13 @@ class GpsSource implements PositionSource {
   Future<void> stop() async => _subscription?.cancel();
 }
 
-/// Avance de [metersPerFix] à chaque envoi, puis attend au terminus.
+/// Avance de [metersPerFix] à chaque envoi, attend les clients à leur point de montée, puis au terminus.
 class SimulatedDrive implements PositionSource {
-  SimulatedDrive(this.path, {this.metersPerFix = 60});
+  SimulatedDrive(this.path, {this.metersPerFix = 60, this.waiting});
 
   final List<LatLng> path;
   final double metersPerFix;
+  final Iterable<LatLng> Function()? waiting;
   double _travelled = 0;
 
   @override
@@ -71,12 +73,32 @@ class SimulatedDrive implements PositionSource {
   @override
   Fix latest() {
     final at = pointAlong(path, _travelled);
-    _travelled += metersPerFix;
+    // À hauteur d'un client qui n'est pas encore monté : on reste sur place.
+    final hold = (waiting?.call() ?? const []).any((p) {
+      final ahead = metersTo(path, p) - _travelled;
+      return ahead < metersPerFix && ahead > -metersPerFix;
+    });
+    if (!hold) _travelled += metersPerFix;
     return (at: at, measuredAt: DateTime.now());
   }
 
   @override
   Future<void> stop() async {}
+
+  /// Distance à parcourir sur la ligne jusqu'au point le plus proche de [p], à 10 m près.
+  static double metersTo(List<LatLng> path, LatLng p) {
+    const distance = Distance(roundResult: false);
+    var length = 0.0;
+    for (var i = 1; i < path.length; i++) {
+      length += distance(path[i - 1], path[i]);
+    }
+    var best = 0.0, gap = double.infinity;
+    for (var m = 0.0; m <= length; m += 10) {
+      final d = distance(pointAlong(path, m), p);
+      if (d < gap) (best, gap) = (m, d);
+    }
+    return best;
+  }
 
   static LatLng pointAlong(List<LatLng> path, double meters) {
     const distance = Distance(roundResult: false);
