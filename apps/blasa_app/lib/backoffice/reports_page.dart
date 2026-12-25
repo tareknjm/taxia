@@ -33,6 +33,7 @@ String bookingStateText(BuildContext context, String state) => switch (state) {
       'refused' => context.t('refusée', 'مرفوض'),
       'expired' => context.t('expirée', 'منتهي'),
       'cancelled' => context.t('annulée', 'ملغى'),
+      'no_show' => context.t('passager absent', 'راكب غائب'),
       _ => context.error(ApiException(409, state)),
     };
 
@@ -45,6 +46,8 @@ String commandText(BuildContext context, String kind) => switch (kind) {
       'board' => context.t('embarquement', 'صعود'),
       'drop' => context.t('dépose', 'إنزال'),
       'cancel' => context.t('annulation', 'إلغاء'),
+      'no_show' => context.t('passager absent', 'راكب غائب'),
+      'abandon' => context.t('annulation par le chauffeur', 'إلغاء من السائق'),
       _ => kind,
     };
 

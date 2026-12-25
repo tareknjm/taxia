@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/retry.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:taxi_ui/taxi_ui.dart';
 
@@ -349,6 +351,14 @@ Marker mapPin(LatLng at, TaxiPin kind, String label) {
   return Marker(point: at, width: size, height: size, child: Semantics(label: label, child: child));
 }
 
+/// Client HTTP des tuiles, commun à toutes les cartes et jamais fermé.
+final http.Client _tileClient = RetryClient(http.Client());
+
+/// Téléchargement des tuiles, à utiliser pour toute carte.
+/// Une carte est recréée quand les lignes arrivent, et la nouvelle attend les tuiles déjà demandées par l'ancienne.
+/// Si l'ancienne annule ses requêtes ou ferme son client HTTP en disparaissant, la nouvelle reste vide.
+TileProvider blasaTileProvider() => NetworkTileProvider(httpClient: _tileClient, abortObsoleteRequests: false);
+
 class TaxiMap extends StatelessWidget {
   const TaxiMap({super.key, required this.lines, required this.markers, this.onTap, this.controller, this.stale = false, this.fitPadding = const EdgeInsets.all(48)});
 
@@ -387,9 +397,7 @@ class TaxiMap extends StatelessWidget {
           userAgentPackageName: 'ma.taxia.app',
           // Style Blasa : les tuiles OpenStreetMap sont ramenées aux couleurs de la charte (sable, encre, nuit).
           tileBuilder: (context, tile, _) => ColorFiltered(colorFilter: blasaTileFilter(dark: dark), child: tile),
-          // La carte est recréée quand les lignes arrivent (clé ci-dessus). Sans cela, l'ancienne carte annulait ses
-          // requêtes de tuiles, que la nouvelle récupérait annulées dans le cache d'images : la carte restait vide.
-          tileProvider: NetworkTileProvider(abortObsoleteRequests: false),
+          tileProvider: blasaTileProvider(),
           // Une tuile en erreur (réseau coupé) est redemandée quand elle revient à l'écran.
           evictErrorTileStrategy: EvictErrorTileStrategy.notVisibleRespectMargin,
         ),

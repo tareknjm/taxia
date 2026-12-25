@@ -10,7 +10,7 @@ Les messages vont du serveur vers l'application. Toutes les commandes passent pa
 |---|---|---|---|
 | `sync` | chacun, à chaque connexion | Client : `booking`, `taxi`. Chauffeur : `ride`, `bookings`. Tous : `missed`, les notifications non reçues depuis 10 minutes | oui |
 | `taxi` | client accepté, jusqu'à la montée | `lon`, `lat`, `measuredAt`, `ageSec`, `stale`, `seq`, `etaSec`, `plate`, `state`… | non |
-| `notification` | l'intéressé | `event` (`booking.accepted`…), `payload` avec `bookingId`, `state`, `version` | oui |
+| `notification` | l'intéressé | `event` (`booking.accepted`, `booking.arrived` quand le taxi est au point de montée…), `payload` avec `bookingId`, `state`, `version` | oui |
 
 ## Règles pour les applications
 

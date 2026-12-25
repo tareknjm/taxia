@@ -10,7 +10,7 @@ import 'position_source.dart';
 /// État de l'application chauffeur. Le serveur fait foi : chaque événement déclenche une relecture.
 class DriverController extends ChangeNotifier {
   DriverController(this.session, {PositionSource Function(TaxiLine? line)? source})
-      : _newSource = source ?? defaultPositionSource {
+      : _customSource = source {
     _realtime = Realtime(onSync: _onSync, onNotification: _onNotification, onOnline: _onOnline)
       ..connect(api.baseUrl, api.token!);
     _load();
@@ -20,12 +20,13 @@ class DriverController extends ChangeNotifier {
   static const sendEvery = Duration(seconds: 5);
 
   final Session session;
-  final PositionSource Function(TaxiLine?) _newSource;
+  final PositionSource Function(TaxiLine?)? _customSource;
   late final Realtime _realtime;
   PositionSource? _source;
   Timer? _sender;
   int _seq = 0;
-  bool _sending = false, _disposed = false;
+  bool _sending = false, _sendingWalkIns = false, _disposed = false;
+  int? _wantedWalkIns;
 
   bool loading = true, online = true;
   Object? loadError;
@@ -39,6 +40,10 @@ class DriverController extends ChangeNotifier {
   TaxiApi get api => session.api;
   List<Booking> get requests => [for (final b in bookings) if (b.pending && b.secondsLeft() > 0) b];
   List<Booking> get groups => [for (final b in bookings) if (b.active && !b.pending) b];
+
+  /// Passagers de la rue et places libres, tout de suite après l'appui, avant la réponse du serveur.
+  int get walkIns => _wantedWalkIns ?? ride?.walkIns ?? 0;
+  int get freeSeats => ride == null ? 0 : ride!.free + ride!.walkIns - walkIns;
 
   Future<void> _load() async {
     loadError = null;
@@ -111,10 +116,39 @@ class DriverController extends ChangeNotifier {
     _changed();
   }
 
-  /// Après un refus du serveur (expiration, annulation), l'écran est quand même remis à jour.
-  Future<void> act(Booking b, String action) async {
+  /// Au terminus : même capacité, dans l'autre sens.
+  Future<void> turnBack() async {
+    final back = await api.turnBack(ride!.id);
+    bookings = [];
+    await _setRide(back);
+    _changed();
+  }
+
+  /// Plusieurs appuis rapprochés se suivent sans se perdre : seul le dernier total compte.
+  /// L'écart part du compte à jour, pas de celui affiché : deux appuis entre deux images comptent deux fois.
+  Future<void> addWalkIns(int delta) async {
+    if (ride == null || delta > freeSeats || walkIns + delta < 0) return;
+    _wantedWalkIns = walkIns + delta;
+    _changed();
+    if (_sendingWalkIns) return;
+    _sendingWalkIns = true;
     try {
-      await api.act(b.id, action);
+      while (ride != null && _wantedWalkIns != ride!.walkIns) {
+        final fresh = await api.setWalkIns(ride!.id, _wantedWalkIns!);
+        if (ride?.id != fresh.id) break; // course terminée entre-temps
+        ride = fresh;
+      }
+    } finally {
+      _sendingWalkIns = false;
+      _wantedWalkIns = null;
+      _changed();
+    }
+  }
+
+  /// Après un refus du serveur (expiration, annulation), l'écran est quand même remis à jour.
+  Future<void> act(Booking b, String action, {String? reason}) async {
+    try {
+      await api.act(b.id, action, reason: reason);
     } finally {
       // Un échec de relecture ne doit pas masquer la réponse à l'action.
       await refresh().catchError((_) {});
@@ -144,7 +178,8 @@ class DriverController extends ChangeNotifier {
   }
 
   Future<void> _startSending(String rideId) async {
-    final source = _source = _newSource(line);
+    final source = _source = _customSource?.call(line) ??
+        defaultPositionSource(line, waiting: () => [for (final b in groups) if (b.state != 'on_board') b.pickup]);
     gpsProblem = null;
     try {
       await source.start();
@@ -173,7 +208,8 @@ class DriverController extends ChangeNotifier {
     position = fix.at;
     _changed();
     try {
-      await api.sendPosition(rideId, ++_seq, fix.at, fix.measuredAt);
+      final arrivals = await api.sendPosition(rideId, ++_seq, fix.at, fix.measuredAt);
+      if (arrivals) await refresh();
     } on NetworkException {
       // La mesure suivante part dans 5 s.
     } on ApiException {

@@ -7,6 +7,7 @@ Une seule application Blasa (passager et chauffeur, Flutter), API (NestJS), base
 
 - Stack : [docs/STACK.md](docs/STACK.md)
 - Contrat temps réel : [docs/TEMPS_REEL.md](docs/TEMPS_REEL.md)
+- Règles des trajets en ville : [docs/TRAJETS.md](docs/TRAJETS.md)
 - Planning (14 semaines) : [docs/PLANNING.md](docs/PLANNING.md)
 
 ## Lancer Blasa en une commande

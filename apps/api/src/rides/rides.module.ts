@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { z } from 'zod';
 import { AllowSuspended, AuthUser, CurrentUser, Roles } from '../auth/auth.guard';
 import { ZodPipe } from '../common/zod.pipe';
-import { openRideSchema, positionSchema, RidesService } from './rides.service';
+import { openRideSchema, positionSchema, RidesService, walkInsSchema } from './rides.service';
 import { searchSchema, SearchService } from './search.service';
 
 @Controller('rides')
@@ -51,6 +51,25 @@ export class RidesController {
   @Post(':id/close')
   close(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.rides.close(user.id, id);
+  }
+
+  // Repartir ouvre une nouvelle course : refusé à un compte suspendu, contrairement à la clôture.
+  @Roles('driver')
+  @HttpCode(200)
+  @Post(':id/turn-back')
+  turnBack(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.rides.turnBack(user.id, id);
+  }
+
+  @Roles('driver')
+  @AllowSuspended()
+  @Put(':id/walk-ins')
+  walkIns(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(walkInsSchema)) body: z.infer<typeof walkInsSchema>,
+  ) {
+    return this.rides.walkIns(user.id, id, body.count);
   }
 }
 

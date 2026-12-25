@@ -19,8 +19,12 @@ export const historySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   before: z.string().uuid().optional(),
 });
-export const driverActionSchema = z.enum(['accept', 'refuse', 'approach', 'board', 'drop']);
-export type BookingCommand = z.infer<typeof driverActionSchema> | 'cancel';
+export const driverActionSchema = z.enum(['accept', 'refuse', 'approach', 'board', 'drop', 'no_show']);
+/** Le chauffeur renonce à un groupe déjà accepté : le client voit toujours pourquoi. */
+export const abandonSchema = commandSchema.extend({
+  reason: z.enum(['chauffeur_panne', 'chauffeur_plein', 'chauffeur_autre']),
+});
+export type BookingCommand = z.infer<typeof driverActionSchema> | 'cancel' | 'abandon';
 
 // Une demande échue se lit « expired » même si le balayage n'est pas encore passé.
 const SELECT = `
@@ -29,6 +33,9 @@ const SELECT = `
          b.refusal_reason AS "refusalReason", b.expires_at AS "expiresAt",
          CASE WHEN b.state = 'pending'
               THEN greatest(0, ceil(extract(epoch FROM b.expires_at - now())))::int END AS "secondsLeft",
+         -- Taxi sur place : secondes d'attente encore dues au client avant de pouvoir le déclarer absent.
+         CASE WHEN b.state IN ('accepted','approaching') AND b.arrived_at IS NOT NULL
+              THEN greatest(0, ceil(extract(epoch FROM b.arrived_at - now()) + ${config.noShowWaitS}))::int END AS "waitLeft",
          json_build_object('lon', ST_X(b.pickup), 'lat', ST_Y(b.pickup)) AS pickup,
          json_build_object('lon', ST_X(b.dropoff), 'lat', ST_Y(b.dropoff)) AS dropoff,
          l.label, l.direction, l.label_ar AS "labelAr", l.direction_ar AS "directionAr",
@@ -106,11 +113,11 @@ export class BookingsService {
   }
 
   /** Décision ou étape du chauffeur, ou annulation du client ; le résultat d'un rejeu est identique. */
-  async command(kind: BookingCommand, actorId: string, bookingId: string, commandId: string) {
+  async command(kind: BookingCommand, actorId: string, bookingId: string, commandId: string, reason: string | null = null) {
     let result: { ok: boolean; state?: string; reason?: string };
     try {
-      const { rows } = await this.db.query('SELECT fn_booking_command($1, $2, $3, $4) AS r', [
-        kind, bookingId, commandId, actorId,
+      const { rows } = await this.db.query('SELECT fn_booking_command($1, $2, $3, $4, $5, $6) AS r', [
+        kind, bookingId, commandId, actorId, reason, config.noShowWaitS,
       ]);
       result = rows[0].r;
     } catch (e) {
