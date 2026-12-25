@@ -405,7 +405,7 @@ class _LineEditorState extends State<LineEditor> {
                         colorFilter: blasaTileFilter(dark: dark),
                         child: tile,
                       ),
-                      tileProvider: NetworkTileProvider(abortObsoleteRequests: false),
+                      tileProvider: blasaTileProvider(),
                     ),
                     PolylineLayer(
                       polylines: [
